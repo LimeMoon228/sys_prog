@@ -1,11 +1,15 @@
 IMAGE ?= stm32-build
 FW_DIR = firmware
 ELF    = $(FW_DIR)/build/firmware.elf
+CAPTURES = docs/captures
 
 DOCKER_RUN = docker run --rm -v "$(CURDIR)":/workspace -w /workspace \
              --user $(shell id -u):$(shell id -g) $(IMAGE)
 
-.PHONY: all image build clean rebuild build-local flash monitor help
+# sigrok: VCD від Wokwi має крок 1 нс; проріджування 25 -> 40 МГц (SCK = 3 МГц, I2C = 100 кГц, UART = 115200)
+SIGROK = sigrok-cli -I vcd:downsample=25
+
+.PHONY: all help image build clean rebuild build-local flash monitor test coverage check-deps decode ci
 
 all: build
 
@@ -14,8 +18,13 @@ help:
 	@echo "make build        - зібрати прошивку в Docker -> $(ELF)"
 	@echo "make clean        - видалити $(FW_DIR)/build"
 	@echo "make build-local  - зібрати без Docker (потрібен arm-none-eabi-gcc у PATH)"
-	@echo "make flash        - (Форма B) перезапустити симуляцію Wokwi з новим ELF"
-	@echo "make monitor      - (Форма B) де дивитися UART"
+	@echo "make flash        - (Форма B) зібрати і перезапустити симуляцію Wokwi з новим ELF"
+	@echo "make monitor      - (Форма B) як підключитися до UART симуляції"
+	@echo "make test         - хостові тести (Unity) у Docker"
+	@echo "make coverage     - тести + звіт покриття gcovr -> tests/build/coverage/index.html"
+	@echo "make check-deps   - перевірка правила залежностей шарів"
+	@echo "make decode       - декодувати $(CAPTURES)/*.vcd через sigrok-cli -> $(CAPTURES)/decoded/"
+	@echo "make ci           - те саме, що CI: check-deps, build, test, coverage"
 
 image:
 	docker build -t $(IMAGE) docker/
@@ -25,6 +34,7 @@ build:
 
 clean:
 	$(DOCKER_RUN) make -C $(FW_DIR) clean
+	$(DOCKER_RUN) make -C tests clean
 
 rebuild: clean build
 
@@ -33,7 +43,45 @@ build-local:
 
 flash: build
 	@echo "ELF готовий: $(ELF)"
-	@echo "VS Code: F1 -> 'Wokwi: Start Simulator' (або перезапустіть уже відкриту симуляцію)"
+	@echo "VS Code: відкрийте diagram.json і натисніть Start (або Restart у вже відкритій симуляції)"
 
 monitor:
-	@echo "UART-вивід показується у вкладці Wokwi Terminal під схемою симуляції (115200 8N1)"
+	@echo "UART (115200 8N1): вкладка Wokwi Terminal у VS Code або TCP-порт RFC2217 localhost:4000"
+	@echo "  напр. PuTTY -> Telnet localhost:4000, або python -m serial.tools.miniterm rfc2217://localhost:4000"
+
+test: check-deps
+	$(DOCKER_RUN) make -C tests test
+
+coverage: check-deps
+	$(DOCKER_RUN) make -C tests coverage
+
+# Правило залежностей (docs/architecture.md): App -> Devices -> Interfaces; HAL знають лише Core і Platform
+check-deps:
+	@! grep -rnE '#include[[:space:]]*[<"](stm32|main\.h|board\.h|platform\.h|core_cm)' \
+	   $(FW_DIR)/App $(FW_DIR)/Devices $(FW_DIR)/Interfaces || (echo "check-deps: HAL/плата в незалежному шарі"; exit 1)
+	@! grep -rnE '#include[[:space:]]*"(app|app_internal|quadrant)\.h"' \
+	   $(FW_DIR)/Devices $(FW_DIR)/Interfaces $(FW_DIR)/Platform || (echo "check-deps: залежність від App"; exit 1)
+	@! grep -rnE '#include[[:space:]]*"(ldr|mpu6050|servo|ssd1306)\.h"' \
+	   $(FW_DIR)/Interfaces $(FW_DIR)/Platform || (echo "check-deps: залежність від Devices"; exit 1)
+	@! grep -rnE '#include[[:space:]]*[<"](user_diskio_spi|diskio|ff|ff_gen_drv)\.h' \
+	   $(FW_DIR)/App $(FW_DIR)/Devices $(FW_DIR)/Interfaces || (echo "check-deps: Middlewares поза Platform"; exit 1)
+	@echo "check-deps: OK"
+
+
+decode:
+	$(DOCKER_RUN) sh -c 'set -e; mkdir -p $(CAPTURES)/decoded; \
+	  for f in $(CAPTURES)/i2c_*.vcd; do \
+	    $(SIGROK) -i $$f -P i2c:scl=SCL:sda=SDA \
+	      -A i2c=address-read:address-write:data-read:data-write:start:repeat-start:stop:ack:nack \
+	      > $(CAPTURES)/decoded/$$(basename $$f .vcd).txt; done; \
+	  for f in $(CAPTURES)/spi_*.vcd; do \
+	    $(SIGROK) -i $$f -P spi:clk=SCK:mosi=MOSI:miso=MISO:cs=CS:cpol=0:cpha=0 \
+	      -A spi=miso-transfer:mosi-transfer > $(CAPTURES)/decoded/$$(basename $$f .vcd).txt; done; \
+	  for f in $(CAPTURES)/uart_*.vcd; do \
+	    $(SIGROK) -i $$f -P uart:rx=UART_TX:baudrate=115200 -A uart=rx-data \
+	      > $(CAPTURES)/decoded/$$(basename $$f .vcd).txt; done; \
+	  for f in $(CAPTURES)/pwm_*.vcd; do \
+	    $(SIGROK) -i $$f -P pwm:data=PWM_AZ > $(CAPTURES)/decoded/$$(basename $$f .vcd).txt; done; \
+	  ls -l $(CAPTURES)/decoded'
+
+ci: check-deps build test coverage

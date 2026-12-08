@@ -74,15 +74,26 @@ void Error_Handler(void);
 #define SERVO_AZ_GPIO_Port GPIOA
 #define SERVO_EL_Pin GPIO_PIN_7
 #define SERVO_EL_GPIO_Port GPIOA
+#define SD_CS_Pin GPIO_PIN_0
+#define SD_CS_GPIO_Port GPIOB
 #define LDR_BR_Pin GPIO_PIN_1
 #define LDR_BR_GPIO_Port GPIOB
+#define DBG_ADC_Pin GPIO_PIN_8
+#define DBG_ADC_GPIO_Port GPIOA
+#define SD_SCK_Pin GPIO_PIN_3
+#define SD_SCK_GPIO_Port GPIOB
+#define SD_MISO_Pin GPIO_PIN_4
+#define SD_MISO_GPIO_Port GPIOB
+#define SD_MOSI_Pin GPIO_PIN_5
+#define SD_MOSI_GPIO_Port GPIOB
 #define OLED_SCL_Pin GPIO_PIN_8
 #define OLED_SCL_GPIO_Port GPIOB
 #define OLED_SDA_Pin GPIO_PIN_9
 #define OLED_SDA_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
-
+/* Хендл SPI для готового драйвера microSD (Middlewares/Third_Party/sd_spi_kiwih) */
+#define SD_SPI_HANDLE hspi1
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

@@ -1,0 +1,35 @@
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 3C
+i2c-1: ACK
+i2c-1: Stop
+i2c-1: Start
+i2c-1: Write
+i2c-1: Address write: 3C
+i2c-1: ACK
+i2c-1: Data write: 00
+i2c-1: ACK
+i2c-1: Data write: 14
+i2c-1: ACK
+i2c-1: Data write: 20
+i2c-1: ACK
+i2c-1: Data write: 00
+i2c-1: ACK
+i2c-1: Data write: A1
+i2c-1: ACK
+i2c-1: Data write: C8
+i2c-1: ACK
+i2c-1: Data write: DA
+i2c-1: ACK
+i2c-1: Data write: 12
+i2c-1: ACK
+i2c-1: Data write: 81
+i2c-1: ACK
+i2c-1: Data write: 7F
+i2c-1: ACK
+i2c-1: Data write: A4
+i2c-1: ACK
+i2c-1: Data write: A6
+i2c-1: ACK
+i2c-1: Data write: AF
+i2c-1: ACK

@@ -21,7 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
+#include "app.h"
+#include "platform.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,16 +32,7 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define TICK_PERIOD_MS      1000U
-#define BUTTON_DEBOUNCE_MS  200U
 
-#define LDR_COUNT           4U       /* TL, TR, BL, BR = ранги 1..4 ADC1 */
-#define OLED_I2C_ADDR       0x3CU    /* SSD1306, 7-бітна адреса */
-
-/* TIM3: 48 МГц / (47+1) = 1 МГц -> 1 тік = 1 мкс, період 20 мс (50 Гц) */
-#define SERVO_PULSE_MIN_US  1000U
-#define SERVO_PULSE_MID_US  1500U
-#define SERVO_PULSE_MAX_US  2000U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -53,13 +45,14 @@ ADC_HandleTypeDef hadc1;
 
 I2C_HandleTypeDef hi2c1;
 
+SPI_HandleTypeDef hspi1;
+
 TIM_HandleTypeDef htim3;
 
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-static volatile uint8_t button_pressed = 0;
-static volatile uint32_t button_last_ms = 0;
+static app_hw_t app_hw;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -69,6 +62,7 @@ static void MX_USART2_UART_Init(void);
 static void MX_ADC1_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_TIM3_Init(void);
+static void MX_SPI1_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -76,99 +70,22 @@ static void MX_TIM3_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
-/* newlib hook: printf() -> USART2 (ST-Link VCP / Wokwi Serial Monitor) */
-int _write(int fd, char *p, int n)
+/* Точка збирання шарів: Core знає і про Platform, і про App, але App не знає про HAL */
+static void app_hw_bind(void)
 {
-  (void)fd;
-  HAL_UART_Transmit(&huart2, (uint8_t *)p, (uint16_t)n, HAL_MAX_DELAY);
-  return n;
-}
-
-/* B1 (PC13) натиснута: лише ставимо прапорець, друкуємо в головному циклі */
-void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin)
-{
-  if (GPIO_Pin == User_Button_Pin)
-  {
-    uint32_t now = HAL_GetTick();
-    if (now - button_last_ms >= BUTTON_DEBOUNCE_MS)
-    {
-      button_last_ms = now;
-      button_pressed = 1;
-    }
-  }
-}
-
-static const char *HalStatusStr(HAL_StatusTypeDef status)
-{
-  switch (status)
-  {
-    case HAL_OK:      return "HAL_OK";
-    case HAL_ERROR:   return "HAL_ERROR";
-    case HAL_BUSY:    return "HAL_BUSY";
-    default:          return "HAL_TIMEOUT";
-  }
-}
-
-static void Report(const char *what, HAL_StatusTypeDef status)
-{
-  printf("  %-24s %s\r\n", what, HalStatusStr(status));
-}
-
-static const uint32_t LDR_CHANNELS[LDR_COUNT] = {
-  ADC_CHANNEL_0,   /* TL, PA0 */
-  ADC_CHANNEL_1,   /* TR, PA1 */
-  ADC_CHANNEL_4,   /* BL, PA4 */
-  ADC_CHANNEL_18,  /* BR, PB1 */
-};
-
-/* Sequencer "not fully configurable": CHSELR — бітова маска каналів.
-   Лишаємо в ній лише потрібний канал, щоб одне перетворення = один фоторезистор */
-static HAL_StatusTypeDef ADC1_SelectOnly(uint32_t channel)
-{
-  ADC_ChannelConfTypeDef sConfig = {0};
-
-  for (uint32_t i = 0; i < LDR_COUNT; i++)
-  {
-    sConfig.Channel = LDR_CHANNELS[i];
-    sConfig.Rank = (LDR_CHANNELS[i] == channel) ? ADC_RANK_CHANNEL_NUMBER : ADC_RANK_NONE;
-    sConfig.SamplingTime = ADC_SAMPLINGTIME_COMMON_1;
-    if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-    {
-      return HAL_ERROR;
-    }
-  }
-  return HAL_OK;
-}
-
-static HAL_StatusTypeDef LDR_ReadAll(uint16_t raw[LDR_COUNT])
-{
-  for (uint32_t i = 0; i < LDR_COUNT; i++)
-  {
-    HAL_StatusTypeDef status = ADC1_SelectOnly(LDR_CHANNELS[i]);
-    if (status == HAL_OK)
-    {
-      status = HAL_ADC_Start(&hadc1);
-    }
-    if (status == HAL_OK)
-    {
-      status = HAL_ADC_PollForConversion(&hadc1, 10);
-    }
-    if (status == HAL_OK)
-    {
-      raw[i] = (uint16_t)HAL_ADC_GetValue(&hadc1);
-    }
-    HAL_ADC_Stop(&hadc1);
-    if (status != HAL_OK)
-    {
-      return status;
-    }
-  }
-  return HAL_OK;
-}
-
-static void Servo_SetPulse(uint32_t channel, uint32_t pulse_us)
-{
-  __HAL_TIM_SET_COMPARE(&htim3, channel, pulse_us);
+  app_hw.console = &plat_console;
+  app_hw.time = &plat_time;
+  app_hw.i2c = &plat_i2c1;
+  app_hw.sd = &plat_sd;
+  app_hw.servo_az = &plat_servo_az;
+  app_hw.servo_el = &plat_servo_el;
+  app_hw.ldr_adc = &plat_ldr_adc;
+  app_hw.led = &plat_led;
+  app_hw.dbg_adc = &plat_dbg_adc;
+  app_hw.button = &plat_button;
+  app_hw.sysclk_hz = HAL_RCC_GetSysClockFreq();
+  app_hw.hal_version = HAL_GetHalVersion();
+  app_hw.adc_calibrated = platform_adc_calibrated();
 }
 
 /* USER CODE END 0 */
@@ -198,9 +115,6 @@ int main(void)
 
   /* USER CODE BEGIN SysInit */
 
-  /* Без буфера: інакше newlib накопичує stdout і вивід (зокрема з Error_Handler) губиться */
-  setvbuf(stdout, NULL, _IONBF, 0);
-
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -209,29 +123,12 @@ int main(void)
   MX_ADC1_Init();
   MX_I2C1_Init();
   MX_TIM3_Init();
+  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
 
-  printf("\r\nhello from STM32 (heliostat)\r\n");
-  printf("MCU: STM32C031C6, SYSCLK = %lu Hz, HAL v%lu.%lu.%lu\r\n",
-         HAL_RCC_GetSysClockFreq(),
-         (HAL_GetHalVersion() >> 24) & 0xFFU,
-         (HAL_GetHalVersion() >> 16) & 0xFFU,
-         (HAL_GetHalVersion() >> 8) & 0xFFU);
-
-  /* Кожна MX_*_Init() при помилці викликає Error_Handler(), тож сюди доходимо лише з HAL_OK */
-  printf("Peripheral init:\r\n");
-  Report("GPIO/USART2/ADC1/I2C1/TIM3", HAL_OK);
-  Report("ADC1 calibration", HAL_ADCEx_Calibration_Start(&hadc1));
-  Report("TIM3 CH1 PWM (PA6, AZ)", HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_1));
-  Report("TIM3 CH2 PWM (PA7, EL)", HAL_TIM_PWM_Start(&htim3, TIM_CHANNEL_2));
-  Report("I2C1 SSD1306 @0x3C", HAL_I2C_IsDeviceReady(&hi2c1, OLED_I2C_ADDR << 1, 3, 10));
-
-  uint32_t tick = 0;
-  uint32_t next_tick_ms = HAL_GetTick() + TICK_PERIOD_MS;
-
-  static const uint16_t servo_test_us[] = { SERVO_PULSE_MID_US, SERVO_PULSE_MAX_US,
-                                            SERVO_PULSE_MID_US, SERVO_PULSE_MIN_US };
-  uint32_t servo_test_idx = 0;
+  platform_init();
+  app_hw_bind();
+  app_init(&app_hw);
 
   /* USER CODE END 2 */
 
@@ -239,36 +136,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    if ((int32_t)(HAL_GetTick() - next_tick_ms) >= 0)
-    {
-      uint16_t ldr[LDR_COUNT] = {0};
-      HAL_StatusTypeDef adc_status = LDR_ReadAll(ldr);
-
-      next_tick_ms += TICK_PERIOD_MS;
-      tick++;
-      HAL_GPIO_TogglePin(Led_GPIO_Port, Led_Pin);
-
-      if (adc_status == HAL_OK)
-      {
-        printf("tick %lu | LDR TL=%4u TR=%4u BL=%4u BR=%4u\r\n",
-               tick, ldr[0], ldr[1], ldr[2], ldr[3]);
-      }
-      else
-      {
-        printf("tick %lu | ADC read: %s\r\n", tick, HalStatusStr(adc_status));
-      }
-    }
-
-    if (button_pressed)
-    {
-      /* Тест PWM: кнопка перемикає обидва серво min/mid/max */
-      button_pressed = 0;
-      servo_test_idx = (servo_test_idx + 1U) % (sizeof(servo_test_us) / sizeof(servo_test_us[0]));
-      Servo_SetPulse(TIM_CHANNEL_1, servo_test_us[servo_test_idx]);
-      Servo_SetPulse(TIM_CHANNEL_2, servo_test_us[servo_test_idx]);
-      printf("button B1 at %lu ms -> servo pulse %u us\r\n",
-             button_last_ms, servo_test_us[servo_test_idx]);
-    }
+    app_loop();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -444,6 +312,46 @@ static void MX_I2C1_Init(void)
 }
 
 /**
+  * @brief SPI1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_SPI1_Init(void)
+{
+
+  /* USER CODE BEGIN SPI1_Init 0 */
+
+  /* USER CODE END SPI1_Init 0 */
+
+  /* USER CODE BEGIN SPI1_Init 1 */
+
+  /* USER CODE END SPI1_Init 1 */
+  /* SPI1 parameter configuration*/
+  hspi1.Instance = SPI1;
+  hspi1.Init.Mode = SPI_MODE_MASTER;
+  hspi1.Init.Direction = SPI_DIRECTION_2LINES;
+  hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+  hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
+  hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
+  hspi1.Init.NSS = SPI_NSS_SOFT;
+  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
+  hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
+  hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
+  hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+  hspi1.Init.CRCPolynomial = 7;
+  hspi1.Init.CRCLength = SPI_CRC_LENGTH_DATASIZE;
+  hspi1.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
+  if (HAL_SPI_Init(&hspi1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN SPI1_Init 2 */
+
+  /* USER CODE END SPI1_Init 2 */
+
+}
+
+/**
   * @brief TIM3 Initialization Function
   * @param None
   * @retval None
@@ -550,7 +458,10 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(Led_GPIO_Port, Led_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, Led_Pin|DBG_ADC_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(SD_CS_GPIO_Port, SD_CS_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : User_Button_Pin */
   GPIO_InitStruct.Pin = User_Button_Pin;
@@ -558,12 +469,19 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(User_Button_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : Led_Pin */
-  GPIO_InitStruct.Pin = Led_Pin;
+  /*Configure GPIO pins : Led_Pin DBG_ADC_Pin */
+  GPIO_InitStruct.Pin = Led_Pin|DBG_ADC_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(Led_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : SD_CS_Pin */
+  GPIO_InitStruct.Pin = SD_CS_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(SD_CS_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI4_15_IRQn, 0, 0);
@@ -585,7 +503,9 @@ void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
-  printf("Error_Handler(): HAL init failed\r\n");
+  /* Без printf: stdio з newlib коштує ~4 КБ флешу. До ініціалізації USART2 виклик просто поверне HAL_ERROR */
+  static const char msg[] = "Error_Handler(): HAL init failed\r\n";
+  (void)HAL_UART_Transmit(&huart2, (const uint8_t *)msg, sizeof(msg) - 1u, 100u);
   __disable_irq();
   while (1)
   {

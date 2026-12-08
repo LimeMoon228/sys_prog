@@ -1,0 +1,47 @@
+
+hello from STM32 (heliostat LR2)
+ST begin fw=lr2 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=1121 mv=903 lux=100
+ST ldr_tr OK raw=668 mv=538 lux=301
+ST ldr_bl OK raw=354 mv=285 lux=1003
+ST ldr_br OK raw=191 mv=154 lux=3006
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST end result=PASS fail=0 warn=0
+Type 'help' for commands
+
+# >>> tlm off  (t=13.2s)
+tlm off
+OK tlm=off
+
+# >>> i2c  (t=14.0s)
+i2c
+CAP i2c oled_addr=0x3C oled=OK mpu_addr=0x68 who_am_i=0x68 mpu=OK burst=000000004000EF5C000000000000 ax_mg=0 ay_mg=0 az_mg=1000 temp_cdeg=2400
+
+# >>> nack  (t=14.9s)
+nack
+CAP nack addr=0x3D result=NACK addr=0x69 result=NACK
+
+# >>> sd  (t=15.7s)
+sd
+CAP sd step=done bus=OK sectors=16384 lba=16383 head=48454C494F53544154204C5232202331 match=yes
+
+# >>> pwm 1000  (t=16.6s)
+pwm 1000
+CAP pwm pulse_us=1000 period_ms=20 angle_ddeg=442
+
+# >>> pwm 2000  (t=17.1s)
+pwm 2000
+CAP pwm pulse_us=2000 period_ms=20 angle_ddeg=1412
+
+# >>> angle 90  (t=17.5s)
+angle 90
+CAP angle deg=90 pulse_us=1472
+
+# >>> status  (t=17.9s)
+status
+STATUS oled=OK mpu6050=OK sd=OK tlm=off az_ddeg=900 el_ddeg=900 e_az_pm=-44 e_el_pm=-89

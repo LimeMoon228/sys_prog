@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="dep" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474f"/>
+    </marker>
+    <marker id="impl" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto-start-reverse">
+      <path d="M0,0 L12,6 L0,12 z" fill="#ffffff" stroke="#2e7d32" stroke-width="1.4"/>
+    </marker>
+    <style>
+      .box { stroke-width: 1.6; rx: 8; }
+      .t { font-weight: 700; font-size: 14px; }
+      .s { font-size: 10.8px; fill: #263238; }
+      .dep { stroke: #37474f; stroke-width: 1.6; fill: none; marker-end: url(#dep); }
+      .impl { stroke: #2e7d32; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; marker-end: url(#impl); }
+      .forb { stroke: #c62828; stroke-width: 1.6; fill: none; stroke-dasharray: 3 3; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="700" fill="#ffffff"/>
+  <text x="20" y="28" class="t" font-size="17">Геліостат ЛР2 — компонентна діаграма прошивки (firmware/) і хостових тестів (tests/)</text>
+
+  <!-- App -->
+  <rect class="box" x="300" y="50" width="380" height="88" fill="#e3f2fd" stroke="#1565c0"/>
+  <text x="315" y="72" class="t" fill="#0d47a1">App/ — прикладна логіка (без HAL)</text>
+  <text x="315" y="92" class="s">app.c — цикл: вибірка LDR 50 мс, телеметрія, кнопка, OLED</text>
+  <text x="315" y="109" class="s">selftest.c — «ST &lt;пристрій&gt; &lt;OK|WARN|FAIL&gt; ключ=значення»</text>
+  <text x="315" y="126" class="s">cli.c — команди для записів аналізатора · quadrant.c — похибки AZ/EL</text>
+
+  <!-- Devices -->
+  <rect class="box" x="300" y="180" width="380" height="80" fill="#ede7f6" stroke="#5e35b1"/>
+  <text x="315" y="202" class="t" fill="#311b92">Devices/ — драйвери пристроїв</text>
+  <text x="315" y="222" class="s">mpu6050 · ssd1306 (через i2c_bus_t)</text>
+  <text x="315" y="240" class="s">servo (pwm_out_t) · ldr (чиста математика, Q16 log2/exp2)</text>
+
+  <!-- Interfaces -->
+  <rect class="box" x="300" y="300" width="380" height="86" fill="#fff8e1" stroke="#f9a825"/>
+  <text x="315" y="322" class="t" fill="#e65100">Interfaces/ — контракти (лише stdint/stdbool)</text>
+  <text x="315" y="341" class="s">i2c_bus_t, block_dev_t: вказівники на функції + void *ctx</text>
+  <text x="315" y="358" class="s">hw_io.h: pwm_out_t, adc_in_t, time_src_t,</text>
+  <text x="315" y="374" class="s">gpio_out_t, console_t, event_src_t</text>
+
+  <!-- Platform -->
+  <rect class="box" x="300" y="430" width="380" height="88" fill="#e8f5e9" stroke="#2e7d32"/>
+  <text x="315" y="452" class="t" fill="#1b5e20">Platform/ — адаптація до NUCLEO-C031C6</text>
+  <text x="315" y="472" class="s">board.h — ЄДИНЕ місце з пінами й хендлами периферії</text>
+  <text x="315" y="489" class="s">platform_bus.c — I2C (регістри) · platform_sd.c — microSD</text>
+  <text x="315" y="506" class="s">platform_io.c — PWM, ADC, час, GPIO, EXTI, консоль (RXNE)</text>
+
+  <!-- Core -->
+  <rect class="box" x="30" y="300" width="230" height="130" fill="#eceff1" stroke="#455a64"/>
+  <text x="45" y="322" class="t" fill="#263238">Core/ — CubeMX</text>
+  <text x="45" y="342" class="s">main.c: MX_*_Init(), platform_init(),</text>
+  <text x="45" y="359" class="s">app_hw_bind() — точка збирання:</text>
+  <text x="45" y="376" class="s">plat_* → app_hw_t → app_init()</text>
+  <text x="45" y="393" class="s">stm32c0xx_it.c, hal_msp.c, hal_conf.h</text>
+  <text x="45" y="412" class="s">(код лише в USER CODE BEGIN/END)</text>
+
+  <!-- Drivers -->
+  <rect class="box" x="300" y="565" width="380" height="62" fill="#fafafa" stroke="#757575"/>
+  <text x="315" y="587" class="t" fill="#424242">Drivers/ — ST, не редагуються</text>
+  <text x="315" y="605" class="s">STM32C0xx HAL v1.4.1 · CMSIS Device C0 v1.4.1</text>
+  <text x="315" y="620" class="s">CMSIS-Core(M) 5.6 (ST cmsis-core v5.9.0)</text>
+
+  <!-- Hardware -->
+  <rect class="box" x="720" y="565" width="235" height="62" fill="#fbe9e7" stroke="#bf360c"/>
+  <text x="735" y="587" class="t" fill="#bf360c">Залізо / Wokwi</text>
+  <text x="735" y="607" class="s">STM32C031 + LDR, серво, OLED,</text>
+  <text x="735" y="621" class="s">MPU-6050, microSD (wokwi-microsd-card)</text>
+
+  <!-- Middlewares -->
+  <rect class="box" x="720" y="405" width="235" height="125" fill="#fffde7" stroke="#8d6e63"/>
+  <text x="735" y="427" class="t" fill="#5d4037">Middlewares/ — готові бібліотеки</text>
+  <text x="735" y="447" class="s">sd_spi_kiwih — драйвер microSD по SPI</text>
+  <text x="735" y="463" class="s">(порт ChaN, kiwih/cubeide-sd-card)</text>
+  <text x="735" y="479" class="s">FatFs R0.12c (ST) — лише заголовки</text>
+  <text x="735" y="499" class="s">включає лише Platform;</text>
+  <text x="735" y="515" class="s">сам викликає HAL SPI і GPIO /CS</text>
+
+  <!-- tests -->
+  <rect class="box" x="720" y="160" width="235" height="190" fill="#f1f8e9" stroke="#558b2f"/>
+  <text x="735" y="182" class="t" fill="#33691e">tests/ — хост (gcc + Unity 2.6.1)</text>
+  <text x="735" y="202" class="s">test_*.c: 6 наборів, 61 тест</text>
+  <text x="735" y="219" class="s">компілюють App/ і Devices/ БЕЗ</text>
+  <text x="735" y="236" class="s">include-шляхів HAL і Platform</text>
+  <rect class="box" x="735" y="250" width="205" height="86" fill="#ffffff" stroke="#558b2f"/>
+  <text x="747" y="270" class="t" fill="#33691e" font-size="13">fakes/</text>
+  <text x="747" y="288" class="s">fake_i2c: регістри + журнал</text>
+  <text x="747" y="305" class="s">fake_hw: час, PWM, ADC, консоль</text>
+  <text x="747" y="322" class="s">fake_sd: microSD як блоковий пристрій</text>
+
+  <!-- dependencies -->
+  <path class="dep" d="M490,138 L490,178"/>
+  <path class="dep" d="M640,138 C700,200 700,280 660,300"/>
+  <path class="dep" d="M490,260 L490,298"/>
+  <path class="impl" d="M490,430 L490,388"/>
+  <path class="dep" d="M560,518 L560,563"/>
+  <path class="dep" d="M260,330 C280,330 280,100 298,100"/>
+  <path class="dep" d="M260,400 C285,420 285,470 298,470"/>
+  <path class="dep" d="M150,430 C150,600 200,596 298,596"/>
+  <path class="dep" d="M680,596 L718,596"/>
+  <path class="dep" d="M680,474 L718,474"/>
+  <path class="dep" d="M760,530 C760,560 700,560 682,575"/>
+  <path class="dep" d="M720,200 L682,150"/>
+  <path class="dep" d="M720,230 L682,225"/>
+  <path class="impl" d="M735,320 C700,340 700,345 682,345"/>
+
+  <!-- forbidden -->
+  <path class="forb" d="M310,138 C230,200 230,520 298,596"/>
+  <text x="205" y="545" class="s" fill="#c62828">заборонено:</text>
+  <text x="205" y="560" class="s" fill="#c62828">App/Devices/Interfaces</text>
+  <text x="205" y="575" class="s" fill="#c62828">→ HAL, main.h, board.h,</text>
+  <text x="205" y="590" class="s" fill="#c62828">Middlewares</text>
+
+  <!-- legend -->
+  <rect x="30" y="645" width="925" height="44" fill="#ffffff" stroke="#cfd8dc" rx="6"/>
+  <path class="dep" d="M45,667 L95,667"/>
+  <text x="102" y="671" class="s">#include / виклик (дозволена залежність)</text>
+  <path class="impl" d="M380,667 L430,667"/>
+  <text x="437" y="671" class="s">реалізує контракт</text>
+  <path class="forb" d="M590,667 L640,667"/>
+  <text x="647" y="671" class="s">заборонено; перевіряє make check-deps + збірка tests/</text>
+</svg>

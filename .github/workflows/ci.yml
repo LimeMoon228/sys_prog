@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    name: build + test
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker-образ тулчейну (ubuntu 22.04, arm-none-eabi-gcc 10.3, gcc 11, gcovr, sigrok-cli)
+        run: make image
+
+      - name: Правило залежностей шарів
+        run: make check-deps
+
+      - name: Прошивка (make build), без попереджень
+        shell: bash
+        run: |
+          set -o pipefail
+          make build 2>&1 | tee build.log
+          if grep -i "warning:" build.log; then echo "::error::компілятор видав попередження"; exit 1; fi
+
+      - name: Хостові тести + покриття (поріг 90 % рядків)
+        run: make coverage
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: firmware-coverage
+          path: |
+            firmware/build/firmware.elf
+            firmware/build/firmware.hex
+            firmware/build/firmware.map
+            tests/build/coverage/
+
+  # Необов'язково: прогін self-test у Wokwi CLI. Потрібен секрет WOKWI_CLI_TOKEN (wokwi.com/dashboard/ci);
+  # без нього крок пропускається, і CI лишається зеленим.
+  simulate:
+    name: Wokwi self-test
+    needs: build-test
+    runs-on: ubuntu-22.04
+    env:
+      WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.WOKWI_CLI_TOKEN != ''
+      - uses: actions/download-artifact@v4
+        if: env.WOKWI_CLI_TOKEN != ''
+        with:
+          name: firmware-coverage
+      - uses: wokwi/wokwi-ci-action@v1
+        if: env.WOKWI_CLI_TOKEN != ''
+        with:
+          token: ${{ secrets.WOKWI_CLI_TOKEN }}
+          path: /
+          timeout: 15000
+          expect_text: "ST end result=PASS"
+          fail_text: "result=FAIL"
