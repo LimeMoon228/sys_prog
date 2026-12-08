@@ -51,7 +51,7 @@ coverage: test
 	      --txt $(BUILD)/coverage/summary.txt --html-details $(BUILD)/coverage/index.html
 	@cat $(BUILD)/coverage/summary.txt
 	gcovr --root . --object-directory $(BUILD) --filter '\.\./firmware/(App|Devices)/' \
-	      --print-summary --fail-under-line $(COVERAGE_MIN) --output /dev/null
+	      --print-summary --fail-under-line $(COVERAGE_MIN) --output $(BUILD)/coverage/check.txt
 
 clean:
 	rm -rf $(BUILD)
