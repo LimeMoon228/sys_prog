@@ -33,29 +33,30 @@ extern "C" {
 /**
   * @brief This is the list of modules to be used in the HAL driver
   */
+/* Увімкнено лише потрібне (ЛР2, п. 4.5). Обґрунтування — docs/architecture.md, розділ «Модулі HAL». */
 #define HAL_MODULE_ENABLED
-#define HAL_ADC_MODULE_ENABLED
-#define HAL_CORTEX_MODULE_ENABLED
+#define HAL_ADC_MODULE_ENABLED      /* 4 фоторезистори */
+#define HAL_CORTEX_MODULE_ENABLED   /* NVIC, SysTick */
 /* #define HAL_CRC_MODULE_ENABLED */
-#define HAL_DMA_MODULE_ENABLED
-#define HAL_EXTI_MODULE_ENABLED
+#define HAL_DMA_MODULE_ENABLED      /* лише як залежність типів UART/SPI/ADC; DMA не використовується */
+/* #define HAL_EXTI_MODULE_ENABLED     кнопка обслуговується через HAL_GPIO_EXTI_IRQHandler */
 /* #define HAL_FDCAN_MODULE_ENABLED */
-#define HAL_FLASH_MODULE_ENABLED
-#define HAL_GPIO_MODULE_ENABLED
+#define HAL_FLASH_MODULE_ENABLED    /* затримка flash при перемиканні на 48 МГц */
+#define HAL_GPIO_MODULE_ENABLED     /* LED, кнопка, /CS флеш, DBG_ADC */
 /* #define HAL_HCD_MODULE_ENABLED */
-#define HAL_I2C_MODULE_ENABLED
+#define HAL_I2C_MODULE_ENABLED      /* SSD1306, MPU-6050: ініціалізація I2C1; передачі — на регістрах (Platform/platform_bus.c) */
 /* #define HAL_I2S_MODULE_ENABLED */
 /* #define HAL_IRDA_MODULE_ENABLED */
 /* #define HAL_IWDG_MODULE_ENABLED */
 /* #define HAL_PCD_MODULE_ENABLED */
-#define HAL_PWR_MODULE_ENABLED
-#define HAL_RCC_MODULE_ENABLED
+/* #define HAL_PWR_MODULE_ENABLED      режими зниженого живлення поки не використовуються */
+#define HAL_RCC_MODULE_ENABLED      /* дерево тактування */
 /* #define HAL_RTC_MODULE_ENABLED */
 /* #define HAL_SMARTCARD_MODULE_ENABLED */
 /* #define HAL_SMBUS_MODULE_ENABLED */
-/* #define HAL_SPI_MODULE_ENABLED */
-#define HAL_TIM_MODULE_ENABLED
-#define HAL_UART_MODULE_ENABLED
+#define HAL_SPI_MODULE_ENABLED      /* microSD: готовий драйвер Middlewares/Third_Party/sd_spi_kiwih */
+#define HAL_TIM_MODULE_ENABLED      /* ШІМ сервоприводів */
+#define HAL_UART_MODULE_ENABLED     /* консоль USART2: ініціалізація і передача; прийом — власне переривання RXNE */
 /* #define HAL_USART_MODULE_ENABLED */
 /* #define HAL_WWDG_MODULE_ENABLED */
 

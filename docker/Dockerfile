@@ -8,4 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         python3 git ca-certificates srecord \
     && rm -rf /var/lib/apt/lists/*
 
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        gcc libc6-dev gcovr sigrok-cli \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspace
