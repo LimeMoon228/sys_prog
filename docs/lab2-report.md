@@ -333,5 +333,5 @@ SD — перевіряється self-test у Wokwi і записом `spi_sd_i
 
 ---
 
-**Відеозвіт (2–3 хв):** посилання додати при здачі. Зміст: симуляція з усіма пристроями, вивід self-test, команди `i2c`
+**Відеозвіт (2–3 хв):** [https://drive.google.com/file/d/1_GTw7UD-j2NwhV02UJwbxYc2zsM-a6s1/view?usp=sharing](https://drive.google.com/file/d/1_GTw7UD-j2NwhV02UJwbxYc2zsM-a6s1/view?usp=sharing). Зміст: симуляція з усіма пристроями, вивід self-test, команди `i2c`
 / `sd` / `pwm`, відкриття `docs/captures/i2c_mpu6050_burst.vcd` у PulseView з декодером I²C.

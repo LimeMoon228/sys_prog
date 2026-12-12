@@ -1,0 +1,13 @@
+# 6.2.7 — старт і перезапуск: часи першого виміру кожного датчика (trace одразу після старту), калібрування з CRC
+# переживає перезапуск, FR-07: cal dark (сонце вимкнене), cal bright (панель на сонці), cal save, reboot.
+trace
+sun 120 45 0@3
+cal dark
+sun 120 45@5
+cal bright
+cal save
+cfg
+reboot@8
+trace
+cfg
+status

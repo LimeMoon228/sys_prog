@@ -1,4 +1,4 @@
-# Архітектура прошивки — Геліостат (ЛР2)
+# Архітектура прошивки — Геліостат (ЛР2, доповнено в ЛР3)
 
 ## 1. Компонентна діаграма
 
@@ -13,10 +13,10 @@ flowchart TB
     F["fakes/: fake_i2c, fake_hw (з fake_sd)"]
   end
   Core["Core/ (CubeMX)<br/>main.c — MX_*_Init, app_hw_bind()"]
-  App["App/<br/>app, cli, selftest, quadrant"]
+  App["App/<br/>app (super loop), control, button, config, logbook,<br/>perf, sunsim, fmt, cli, selftest, quadrant"]
   Dev["Devices/<br/>mpu6050, ssd1306, servo, ldr"]
   If["Interfaces/<br/>i2c_bus_t, block_dev_t, hw_io.h"]
-  Plat["Platform/<br/>board.h, platform_bus.c, platform_io.c, platform_sd.c"]
+  Plat["Platform/<br/>board.h, platform_bus.c, platform_io.c,<br/>platform_sd.c, platform_sys.c"]
   Mw["Middlewares/Third_Party/<br/>драйвер SD kiwih, заголовки FatFs R0.12c"]
   Drv["Drivers/ (ST)<br/>HAL C0 1.4.1, CMSIS"]
   HW["STM32C031 + модулі / Wokwi"]
@@ -46,11 +46,12 @@ flowchart TB
 | `firmware/Platform/` | Реалізація контрактів для NUCLEO-C031C6 поверх HAL, регістрів і готового драйвера SD (`platform_sd.c` — прошарок ~50 рядків до `block_dev_t`). `board.h` — **єдине** місце з номерами пінів, каналами й хендлами | Interfaces, HAL, `main.h`, Middlewares | лише Core |
 | `firmware/Middlewares/Third_Party/` | Готові сторонні бібліотеки, без власного коду: `sd_spi_kiwih/` — драйвер SD/MMC по SPI kiwih/cubeide-sd-card (порт драйвера ChaN; 2 правки, §9), `FatFs/src/` — **лише заголовки** FatFs R0.12c (`ff.c` не компілюється) | HAL і `main.h` (`SD_SPI_HANDLE`, `SD_CS_*`) | лише Platform |
 | `firmware/Devices/` | Драйвери пристроїв: протокол, регістри, перетворення в фізичні одиниці | лише Interfaces | App, tests |
-| `firmware/App/` | Логіка продукту: цикл стеження, self-test, CLI, похибки квадранта | Devices, Interfaces | Core (через `app.h`), tests |
+| `firmware/App/` | Логіка продукту: super loop і задачі (`app.c`), керування (`control`), кнопка, конфігурація з CRC, журнал (`logbook`), вимірювання (`perf`), модель сонця (`sunsim`), форматування рядків (`fmt`), self-test, CLI, похибки квадранта | Devices, Interfaces | Core (через `app.h`), tests |
 | `tests/` | Хостові тести (Unity) і фейки шин | App, Devices, Interfaces | — |
 
 `Middlewares/Third_Party/` — як у прикладі методички: сторонній код лежить окремо від власного й не змінюється, крім
-задокументованих правок (§9). RTOS у ЛР2 не потрібна. Файлова система теж не використовується: журнал (PRD FR-08) — це
+задокументованих правок (§9). RTOS у ЛР2 не потрібна; у ЛР3 продукт реалізовано на super loop без ОС, межі цього
+підходу — `docs/limitations.md`. Файлова система теж не використовується: журнал (PRD FR-08) — це
 сирі сектори 512 Б (кільцевий буфер записів по 32 Б, 16 записів на сектор), бо повний FatFs (~8–10 КБ коду) не
 вміщується у вільні ~5 КБ flash (§11). З FatFs узято лише заголовки, на які посилається драйвер SD (`diskio.h` — типи
 `DSTATUS`/`DRESULT`, коди `ioctl`).
@@ -180,12 +181,12 @@ ST end result=<PASS|FAIL> fail=<N> warn=<M>
 | Модуль | Навіщо |
 |---|---|
 | `HAL_MODULE_ENABLED`, `CORTEX`, `RCC`, `FLASH` | база: NVIC/SysTick, дерево тактування, затримка flash для 48 МГц |
-| `GPIO` | LED, кнопка (EXTI через `HAL_GPIO_EXTI_IRQHandler`), /CS картки microSD, DBG_ADC |
-| `ADC` | 4 фоторезистори |
+| `GPIO` | LED, кнопка (EXTI за обома фронтами через `HAL_GPIO_EXTI_IRQHandler`), /CS картки microSD, службові піни PRB_CTRL/PRB_REACT/PRB_LONG, вихід генератора STIM_BTN (ЛР3) |
+| `ADC` | 4 фоторезистори: ініціалізація (`MX_ADC1_Init`); у ЛР3 читання і калібрування — на регістрах (`platform_io.c`: HAL на кожне читання вмикав і вимикав АЦП — 573 мкс замість 150) |
 | `I2C` | лише ініціалізація I2C1 (`MX_I2C1_Init`, аналоговий фільтр); передачі — на регістрах |
 | `SPI` | ініціалізація SPI1 (`MX_SPI1_Init`); передачі робить готовий драйвер SD (`HAL_SPI_TransmitReceive`, `HAL_SPI_Transmit`) |
-| `TIM` | ШІМ сервоприводів |
-| `UART` | консоль: ініціалізація і передача; прийом — власне переривання RXNE |
+| `TIM` | ШІМ сервоприводів (TIM3); TIM14 (годинник вимірювань 1 МГц) і TIM16 (генератор натискань) — на регістрах у `Platform/` (ЛР3) |
+| `UART` | консоль: ініціалізація; у ЛР3 передача теж на регістрах (TXE/TC), прийом — власне переривання RXNE з мітками часу CR/LF |
 | `DMA` | **не використовується**; увімкнено, бо заголовки ADC/UART/SPI посилаються на тип `DMA_HandleTypeDef` |
 | вимкнено: `EXTI`, `PWR`, `CRC`, `IWDG`, `WWDG`, `RTC`, `I2S`, `USART`, … | не потрібні в ЛР2 (сторожовий таймер — кандидат для ЛР5) |
 
@@ -220,6 +221,22 @@ ST end result=<PASS|FAIL> fail=<N> warn=<M>
 
 ## 11. Бюджет пам'яті
 
+### ЛР3 (super loop з усіма FR і вимірюванням)
+
+| | Розмір | З доступного |
+|---|---|---|
+| Flash (`--print-memory-usage`) | 32 228 Б (`.text` 27 484 + `.rodata` 4 428 + вектори 192 + `.data` 116 + 8) | **98,35 %** з 32 КБ, вільно 540 Б |
+| RAM статично (data + bss) | 5 352 Б (116 + 5 236), з них `g_app` 4 364 Б: кадр OLED 1 024, трасування 1 024, сектор журналу 512, робочий сектор 512 | 44 % з 12 КБ |
+| + купа 0 і стек 0x600 (резерв лінкера) | 6 888 Б | 56 % |
+| Стек: статична оцінка / виміряний | 1 180 Б (граф викликів GCC після LTO, `make mem-report`) / 860 Б (S3, stack painting) | резерв 1 536 Б |
+
+Щоб 13 FR і вимірювальний модуль (38,5 КБ у першій збірці, переповнення на 5,7 КБ) вмістилися: LTO (`-Os -flto`,
+−3,3 КБ), `App/fmt.c` замість `vsnprintf` newlib (≈ 2,8 КБ разом із `malloc`), АЦП і передача UART на регістрах, TIM14
+і TIM16 без HAL, без люксів у self-test і без команд bring-up ЛР2. Купа не потрібна (`malloc` не лінкується), тому її
+резерв 512 Б віддано стеку. Детально — `docs/lab3-report.md` §5, `docs/metrics/memory.txt`.
+
+### ЛР2
+
 | | Розмір | З доступного |
 |---|---|---|
 | Flash (text + data) | 27 232 Б (27 108 + 124) | 83,1 % з 32 КБ |
@@ -240,17 +257,21 @@ ST end result=<PASS|FAIL> fail=<N> warn=<M>
 
 ## 12. Тестування
 
-- `make test` — 6 наборів, **51 тест** (`test_ldr` 7, `test_quadrant` 6, `test_servo` 4, `test_mpu6050` 9,
-  `test_ssd1306` 5, `test_app` 20), без плати й без ARM-тулчейну.
-- `make coverage` — gcovr для App/ і Devices/: **95,1 % рядків (521 з 548), 82,3 % гілок (255 з 310)**. Поріг команди:
+- `make test` — 10 наборів, **93 тести** (`test_ldr` 7, `test_quadrant` 6, `test_servo` 4, `test_mpu6050` 9,
+  `test_ssd1306` 5, `test_perf` 9, `test_control` 11, `test_button` 9, `test_logbook` 6, `test_app` 27), без плати й
+  без ARM-тулчейну. У ЛР2 було 6 наборів і 51 тест.
+- `make coverage` — gcovr для App/ і Devices/: **98,4 % рядків (1 639 з 1 666), 89,4 % гілок (858 з 960)** (ЛР2 — 95,1 % і
+  82,3 %). Поріг команди:
   ≥ 90 % рядків для Devices і App. Це код, який можна перевірити без заліза, і кожен непокритий рядок має бути свідомим
   вибором.
 - Test doubles:
   - `fake_i2c` — **fake** (робоча модель регістрового файлу) і водночас **spy** (журнал транзакцій, за яким перевіряється
     послідовність: WHO_AM_I → PWR_MGMT_1 → ACCEL_CONFIG → GYRO_CONFIG);
-  - `fake_hw` — **stub**-и часу, ШІМ, АЦП, GPIO, кнопки, консолі з ін'єкцією помилок, а також `fake_sd` — **fake**
-    блокового пристрою `block_dev_t` (4 сектори в пам'яті) з режимами відмов: ініціалізація, ємність 0, помилка запису,
-    помилка читання, зіпсований біт при читанні. На ньому працюють `test_selftest_sd_absent`,
+  - `fake_hw` — **stub**-и часу (у ЛР3 — мікросекунди з кроком на кожне читання, щоб тест бачив «тривалість»),
+    ШІМ, АЦП, GPIO, черги фронтів кнопки й міток CR консолі, генератора, `sys_t` (стек, heap), консолі з ін'єкцією
+    помилок, а також `fake_sd` — **fake** блокового пристрою `block_dev_t` (128 секторів у пам'яті, адреса за модулем) з
+    режимами відмов: ініціалізація, ємність 0, помилка запису (зокрема після N успішних — для журналу), помилка
+    читання, зіпсований біт при читанні. На ньому працюють `test_selftest_sd_absent`,
     `test_selftest_sd_errors_by_step`, `test_selftest_sd_uses_last_sector` і `test_cli_sd`.
   - **Mock** (CMock з наперед заданими очікуваннями) не використано. Він потрібен там, де послідовність важлива, а
     повторити поведінку пристрою дорого: наприклад, якби тестувати ініціалізацію картки SD на рівні байтів — «драйвер

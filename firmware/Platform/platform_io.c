@@ -21,57 +21,102 @@ const pwm_out_t plat_servo_az = { .set_pulse_us = pwm_set, .get_pulse_us = pwm_g
 const pwm_out_t plat_servo_el = { .set_pulse_us = pwm_set, .get_pulse_us = pwm_get,
                                   .ctx = (void *)(uintptr_t)BOARD_SERVO_EL_CHANNEL };
 
-/* ---------- АЦП ---------- */
+/* ---------- АЦП ----------
+   HAL використовується лише для ініціалізації (MX_ADC1_Init) і калібрування. Вимірювання — на регістрах: у ЛР2 через
+   HAL кожне читання вмикало й вимикало АЦП і чотири рази викликало HAL_ADC_ConfigChannel (573 мкс на 4 канали, ≈ 1,3 КБ
+   flash). Режим той самий, що в ЛР2 (Wokwi симулює лише його): sequencer «not fully configurable», у CHSELR — один
+   канал, одне перетворення = один датчик. АЦП лишається ввімкненим після калібрування. */
 
-static const uint32_t ldr_channels[BOARD_LDR_COUNT] = BOARD_LDR_CHANNELS;
+static const uint32_t ldr_chsel[BOARD_LDR_COUNT] = BOARD_LDR_CHSEL;
 static bool adc_calibrated;
-
-/* Sequencer «not fully configurable»: у CHSELR лишаємо один канал — одне перетворення = один датчик.
-   Інші режими Wokwi не симулює (ЛР1, проблеми 3–4); на залізі цей спосіб теж коректний. */
-static HAL_StatusTypeDef adc_select_only(uint32_t channel)
-{
-  ADC_ChannelConfTypeDef cfg = { 0 };
-  for (uint32_t i = 0; i < BOARD_LDR_COUNT; i++)
-  {
-    cfg.Channel = ldr_channels[i];
-    cfg.Rank = (ldr_channels[i] == channel) ? ADC_RANK_CHANNEL_NUMBER : ADC_RANK_NONE;
-    cfg.SamplingTime = ADC_SAMPLINGTIME_COMMON_1;
-    if (HAL_ADC_ConfigChannel(BOARD_ADC, &cfg) != HAL_OK)
-    {
-      return HAL_ERROR;
-    }
-  }
-  return HAL_OK;
-}
 
 static bus_status_t adc_read(void *ctx, uint8_t index, uint16_t *raw)
 {
+  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  uint32_t t0 = HAL_GetTick();
   (void)ctx;
-  HAL_StatusTypeDef st;
 
   if (index >= BOARD_LDR_COUNT)
   {
     return BUS_ERROR;
   }
-  st = adc_select_only(ldr_channels[index]);
-  if (st == HAL_OK)
+  adc->CHSELR = ldr_chsel[index];
+  for (volatile uint8_t i = 0; i < 8u; i++)
   {
-    st = HAL_ADC_Start(BOARD_ADC);
+    /* кілька тактів АЦП на застосування CHSELR (CCRDY); HAL так само покладається на час виконання коду */
   }
-  if (st == HAL_OK)
+  adc->ISR = ADC_ISR_CCRDY | ADC_ISR_EOC | ADC_ISR_EOS | ADC_ISR_OVR;
+  adc->CR |= ADC_CR_ADSTART;
+  while ((adc->ISR & ADC_ISR_EOC) == 0u)
   {
-    st = HAL_ADC_PollForConversion(BOARD_ADC, BOARD_ADC_TIMEOUT_MS);
+    if ((HAL_GetTick() - t0) > BOARD_ADC_TIMEOUT_MS)
+    {
+      return BUS_TIMEOUT;
+    }
   }
-  if (st == HAL_OK)
+  *raw = (uint16_t)adc->DR;   /* читання DR скидає EOC */
+  return BUS_OK;
+}
+
+static bool adc_enable(void)
+{
+  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  uint32_t t0 = HAL_GetTick();
+
+  adc->ISR = ADC_ISR_ADRDY;
+  adc->CR |= ADC_CR_ADEN;
+  while ((adc->ISR & ADC_ISR_ADRDY) == 0u)
   {
-    *raw = (uint16_t)HAL_ADC_GetValue(BOARD_ADC);
+    if ((HAL_GetTick() - t0) > BOARD_ADC_TIMEOUT_MS)
+    {
+      return false;
+    }
   }
-  (void)HAL_ADC_Stop(BOARD_ADC);
-  if (st == HAL_OK)
+  return true;
+}
+
+/* Калібрування тією самою процедурою, що HAL_ADCEx_Calibration_Start для C0 (RM0490, «ADC calibration»):
+   при ADEN = 0 вісім запусків ADCAL, середнє (CALFACT + 1), запис у CALFACT після ввімкнення. Своя реалізація лише
+   тому, що HAL-версія разом з ADC_Disable займає ≈ 0,5 КБ, а flash заповнена на 99 % */
+static bool adc_calibrate(void)
+{
+  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  uint32_t acc = 0;
+  uint32_t t0 = HAL_GetTick();
+
+  /* ADCAL можна ставити лише при ADEN = 0. Після програмного скидання (команда reboot) у Wokwi АЦП лишався
+     ввімкненим — калібрування не стартувало і self-test давав ADC FAIL (журнал проблем ЛР3). HAL це робив у
+     ADC_Disable, тут — те саме вручну */
+  if ((adc->CR & ADC_CR_ADEN) != 0u)
   {
-    return BUS_OK;
+    adc->CR |= ADC_CR_ADDIS;
+    while ((adc->CR & ADC_CR_ADEN) != 0u)
+    {
+      if ((HAL_GetTick() - t0) > BOARD_ADC_TIMEOUT_MS)
+      {
+        return false;
+      }
+    }
   }
-  return (st == HAL_TIMEOUT) ? BUS_TIMEOUT : BUS_ERROR;
+  for (uint32_t i = 0; i < 8u; i++)
+  {
+    uint32_t t0 = HAL_GetTick();
+    adc->CR |= ADC_CR_ADCAL;
+    while ((adc->CR & ADC_CR_ADCAL) != 0u)
+    {
+      if ((HAL_GetTick() - t0) > BOARD_ADC_TIMEOUT_MS)
+      {
+        return false;
+      }
+    }
+    acc += (adc->CALFACT & ADC_CALFACT_CALFACT) + 1u;
+  }
+  if (!adc_enable())
+  {
+    return false;
+  }
+  adc->CALFACT = (acc + 4u) / 8u;
+  return true;
 }
 
 const adc_in_t plat_ldr_adc = {
@@ -82,7 +127,52 @@ const adc_in_t plat_ldr_adc = {
   .ctx = BOARD_ADC,
 };
 
-/* ---------- Час ---------- */
+/* ---------- Час: HAL_GetTick (мс) і TIM14 (мкс) ---------- */
+
+static volatile uint32_t perf_hi = BOARD_PERF_START_HI;   /* старші 16 біт micros(), рахує переповнення TIM14 */
+static volatile uint32_t perf_wraps;                      /* переповнення 32-бітного micros() */
+
+/* Обробник з таблиці векторів (слабкий символ у startup). TIM14 налаштовується тут, а не в .ioc: це вимірювальна
+   інфраструктура, а не периферія продукту, і повторна генерація CubeMX її не зачепить */
+void TIM14_IRQHandler(void)
+{
+  platform_perf_irq();
+}
+
+void platform_perf_irq(void)
+{
+  if ((BOARD_PERF_TIM->SR & TIM_SR_UIF) != 0u)
+  {
+    BOARD_PERF_TIM->SR = ~TIM_SR_UIF;
+    perf_hi++;
+    if ((perf_hi & 0xFFFFu) == 0u)
+    {
+      perf_wraps++;
+    }
+  }
+}
+
+/* Узгоджене читання двох половин без заборони переривань. Якщо переповнення вже сталося, а обробник ще не виконано
+   (виклик з переривання того самого пріоритету), UIF = 1 і CNT малий — старшу половину збільшуємо тут.
+   Перші 4 мкс після переповнення чекаємо: у Wokwi CNT обнуляється на кілька тактів раніше, ніж з'являється UIF,
+   і без цього одне читання з ~1000 відставало на 65,5 мс (ЛР3, журнал проблем). На залізі очікування — ≤ 4 мкс
+   раз на 65,5 мс, і лише якщо виклик потрапив саме в це вікно */
+static uint32_t time_micros(void *ctx)
+{
+  uint32_t hi;
+  uint32_t lo;
+  (void)ctx;
+  do
+  {
+    hi = perf_hi;
+    lo = BOARD_PERF_TIM->CNT;
+  } while (hi != perf_hi || (lo < 4u && (BOARD_PERF_TIM->CR1 & TIM_CR1_CEN) != 0u));
+  if ((BOARD_PERF_TIM->SR & TIM_SR_UIF) != 0u && lo < 0x8000u)
+  {
+    hi++;
+  }
+  return (hi << 16) | lo;
+}
 
 static uint32_t time_millis(void *ctx)
 {
@@ -96,9 +186,14 @@ static void time_delay(void *ctx, uint32_t ms)
   HAL_Delay(ms);
 }
 
-const time_src_t plat_time = { .millis = time_millis, .delay_ms = time_delay, .ctx = NULL };
+const time_src_t plat_time = { .millis = time_millis, .micros = time_micros, .delay_ms = time_delay, .ctx = NULL };
 
-/* ---------- GPIO ---------- */
+uint32_t platform_timer_wraps(void)
+{
+  return perf_wraps;
+}
+
+/* ---------- GPIO: LED і службові піни (запис у BSRR через HAL_GPIO_WritePin) ---------- */
 
 typedef struct {
   GPIO_TypeDef *port;
@@ -106,7 +201,9 @@ typedef struct {
 } gpio_ref_t;
 
 static const gpio_ref_t led_ref = { BOARD_LED_PORT, BOARD_LED_PIN };
-static const gpio_ref_t dbg_ref = { BOARD_DBG_ADC_PORT, BOARD_DBG_ADC_PIN };
+static const gpio_ref_t prb_ctrl_ref = { BOARD_PRB_CTRL_PORT, BOARD_PRB_CTRL_PIN };
+static const gpio_ref_t prb_react_ref = { BOARD_PRB_REACT_PORT, BOARD_PRB_REACT_PIN };
+static const gpio_ref_t prb_long_ref = { BOARD_PRB_LONG_PORT, BOARD_PRB_LONG_PIN };
 
 static void gpio_write(void *ctx, bool level)
 {
@@ -115,47 +212,113 @@ static void gpio_write(void *ctx, bool level)
 }
 
 const gpio_out_t plat_led = { .write = gpio_write, .ctx = (void *)&led_ref };
-const gpio_out_t plat_dbg_adc = { .write = gpio_write, .ctx = (void *)&dbg_ref };
+const gpio_out_t plat_prb_ctrl = { .write = gpio_write, .ctx = (void *)&prb_ctrl_ref };
+const gpio_out_t plat_prb_react = { .write = gpio_write, .ctx = (void *)&prb_react_ref };
+const gpio_out_t plat_prb_long = { .write = gpio_write, .ctx = (void *)&prb_long_ref };
 
-/* ---------- Кнопка (EXTI13) ---------- */
+/* ---------- Кнопка (EXTI13 за обома фронтами) ----------
+   Переривання бере мітку часу і приймає фронт, лише якщо від попереднього прийнятого минуло >= 50 мс і рівень
+   змінився. Прийняті фронти — у черзі для головного циклу. Фронт, «з'їдений» антибрязкотом (імпульс < 50 мс),
+   цикл добирає з останнього сирого фронту (button_pop) — у критичній секції, бо ті самі змінні пише переривання. */
 
-static volatile bool button_event;
-static volatile uint32_t button_last_ms;
+#define BTN_FIFO_LEN 8u
+
+typedef struct {
+  uint32_t t_us;
+  bool pressed;
+} btn_edge_t;
+
+static volatile btn_edge_t btn_fifo[BTN_FIFO_LEN];
+static volatile uint8_t btn_w;
+static volatile uint8_t btn_r;
+static volatile bool btn_acc_pressed;
+static volatile uint32_t btn_acc_t;
+static volatile bool btn_raw_pressed;
+static volatile uint32_t btn_raw_t;
+
+static bool button_level(void *ctx)
+{
+  (void)ctx;
+  return HAL_GPIO_ReadPin(BOARD_BUTTON_PORT, BOARD_BUTTON_PIN) == GPIO_PIN_RESET;  /* підтяжка вгору, кнопка на GND */
+}
+
+static void button_isr(void)
+{
+  uint32_t now = time_micros(NULL);
+  bool pressed = button_level(NULL);
+
+  btn_raw_t = now;
+  btn_raw_pressed = pressed;
+  if (pressed != btn_acc_pressed && (now - btn_acc_t) >= BOARD_BUTTON_DEBOUNCE_US)
+  {
+    uint8_t next = (uint8_t)((btn_w + 1u) % BTN_FIFO_LEN);
+    btn_acc_pressed = pressed;
+    btn_acc_t = now;
+    if (next != btn_r)
+    {
+      btn_fifo[btn_w].t_us = now;
+      btn_fifo[btn_w].pressed = pressed;
+      btn_w = next;
+    }
+  }
+}
 
 void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin)
 {
   if (GPIO_Pin == BOARD_BUTTON_PIN)
   {
-    uint32_t now = HAL_GetTick();
-    if ((now - button_last_ms) >= BOARD_BUTTON_DEBOUNCE_MS)
-    {
-      button_last_ms = now;
-      button_event = true;
-    }
+    button_isr();
   }
 }
 
-static bool button_take(void *ctx)
+void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin)
 {
-  (void)ctx;
-  if (!button_event)
+  if (GPIO_Pin == BOARD_BUTTON_PIN)
   {
-    return false;
+    button_isr();
   }
-  button_event = false;
-  return true;
 }
 
-const event_src_t plat_button = { .take = button_take, .ctx = NULL };
+static bool button_pop(void *ctx, uint32_t *t_us, bool *pressed)
+{
+  bool got = false;
+  (void)ctx;
+
+  if (btn_r != btn_w)
+  {
+    *t_us = btn_fifo[btn_r].t_us;
+    *pressed = btn_fifo[btn_r].pressed;
+    btn_r = (uint8_t)((btn_r + 1u) % BTN_FIFO_LEN);
+    return true;
+  }
+  __disable_irq();
+  if (btn_raw_pressed != btn_acc_pressed && (time_micros(NULL) - btn_raw_t) >= BOARD_BUTTON_DEBOUNCE_US)
+  {
+    btn_acc_pressed = btn_raw_pressed;
+    btn_acc_t = btn_raw_t;
+    *t_us = btn_raw_t;
+    *pressed = btn_raw_pressed;
+    got = true;
+  }
+  __enable_irq();
+  return got;
+}
+
+const button_src_t plat_button = { .pop_edge = button_pop, .is_pressed = button_level, .ctx = NULL };
 
 /* ---------- Консоль (USART2): передача блокуюча (HAL), прийом за перериванням RXNE у кільцевий буфер ----------
-   Прийом без HAL_UART_Receive_IT: HAL_UART_IRQHandler + RxISR-функції займають ~3 КБ із 32 КБ флешу,
-   а для консолі потрібне лише «прочитати RDR і скинути прапорці помилок». */
+   Прийом без HAL_UART_Receive_IT: HAL_UART_IRQHandler + RxISR-функції займають ~3 КБ із 32 КБ флешу.
+   Для кожного прийнятого CR/LF переривання запам'ятовує момент прийому — від нього рахується затримка CLI. */
 
 #define RX_BUF_SIZE 64u
+#define EOL_FIFO_LEN 16u
 static volatile uint8_t rx_buf[RX_BUF_SIZE];
 static volatile uint8_t rx_head;
 static volatile uint8_t rx_tail;
+static volatile uint32_t eol_t[EOL_FIFO_LEN];
+static volatile uint8_t eol_w;
+static volatile uint8_t eol_r;
+static volatile uint32_t rx_drop;
 
 void platform_console_irq(void)
 {
@@ -164,24 +327,50 @@ void platform_console_irq(void)
 
   if ((isr & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) != 0u)
   {
+    if ((isr & USART_ISR_ORE) != 0u)
+    {
+      rx_drop++;   /* апаратне переповнення: попередній байт не встигли забрати з RDR */
+    }
     uart->ICR = USART_ICR_ORECF | USART_ICR_FECF | USART_ICR_NECF | USART_ICR_PECF;
   }
   if ((isr & USART_ISR_RXNE_RXFNE) != 0u)
   {
     uint8_t c = (uint8_t)uart->RDR;  /* читання RDR скидає RXNE */
     uint8_t next = (uint8_t)((rx_head + 1u) % RX_BUF_SIZE);
-    if (next != rx_tail)
+    bool eol = (c == '\r' || c == '\n');
+    uint8_t eol_next = (uint8_t)((eol_w + 1u) % EOL_FIFO_LEN);
+
+    if (next == rx_tail || (eol && eol_next == eol_r))
     {
-      rx_buf[rx_head] = c;
-      rx_head = next;
+      rx_drop++;   /* кільцевий буфер повний: головний цикл не встигає забирати символи */
+      return;
+    }
+    rx_buf[rx_head] = c;
+    rx_head = next;
+    if (eol)
+    {
+      eol_t[eol_w] = time_micros(NULL);
+      eol_w = eol_next;
     }
   }
 }
 
+/* Блокувальна передача, як HAL_UART_Transmit: байт у TDR, щойно звільнився; повернення — коли останній байт
+   вийшов з передавача (TC). 10 біт на байт при 115200 Бод = 86,8 мкс/байт */
 static void console_write(void *ctx, const char *buf, size_t len)
 {
+  USART_TypeDef *uart = BOARD_CONSOLE_UART->Instance;
   (void)ctx;
-  (void)HAL_UART_Transmit(BOARD_CONSOLE_UART, (const uint8_t *)buf, (uint16_t)len, HAL_MAX_DELAY);
+  while (len-- > 0u)
+  {
+    while ((uart->ISR & USART_ISR_TXE_TXFNF) == 0u)
+    {
+    }
+    uart->TDR = (uint8_t)*buf++;
+  }
+  while ((uart->ISR & USART_ISR_TC) == 0u)
+  {
+  }
 }
 
 static int console_read_char(void *ctx)
@@ -196,14 +385,44 @@ static int console_read_char(void *ctx)
   return c;
 }
 
-const console_t plat_console = { .write = console_write, .read_char = console_read_char, .ctx = NULL };
+static bool console_pop_eol(void *ctx, uint32_t *t_us)
+{
+  (void)ctx;
+  if (eol_r == eol_w)
+  {
+    return false;
+  }
+  *t_us = eol_t[eol_r];
+  eol_r = (uint8_t)((eol_r + 1u) % EOL_FIFO_LEN);
+  return true;
+}
+
+static uint32_t console_rx_dropped(void *ctx)
+{
+  (void)ctx;
+  return rx_drop;
+}
+
+const console_t plat_console = { .write = console_write, .read_char = console_read_char,
+                                 .pop_eol = console_pop_eol, .rx_dropped = console_rx_dropped, .ctx = NULL };
 
 /* ---------- Ініціалізація ---------- */
 
 void platform_init(void)
 {
-  HAL_GPIO_WritePin(BOARD_DBG_ADC_PORT, BOARD_DBG_ADC_PIN, GPIO_PIN_RESET);
-  adc_calibrated = (HAL_ADCEx_Calibration_Start(BOARD_ADC) == HAL_OK);
+  HAL_GPIO_WritePin(BOARD_PRB_CTRL_PORT, BOARD_PRB_CTRL_PIN, GPIO_PIN_RESET);
+  /* TIM14: PSC = 47 -> 1 МГц, ARR = 0xFFFF, переривання переповнення з найвищим пріоритетом */
+  __HAL_RCC_TIM14_CLK_ENABLE();
+  BOARD_PERF_TIM->PSC = 47u;
+  BOARD_PERF_TIM->ARR = 0xFFFFu;
+  BOARD_PERF_TIM->EGR = TIM_EGR_UG;
+  BOARD_PERF_TIM->SR = 0;
+  BOARD_PERF_TIM->DIER = TIM_DIER_UIE;
+  NVIC_SetPriority(TIM14_IRQn, 0);
+  NVIC_EnableIRQ(TIM14_IRQn);
+  BOARD_PERF_TIM->CR1 = TIM_CR1_CEN;
+  platform_stim_init();
+  adc_calibrated = adc_calibrate();   /* АЦП лишається ввімкненим */
   (void)HAL_TIM_PWM_Start(BOARD_SERVO_TIM, BOARD_SERVO_AZ_CHANNEL);
   (void)HAL_TIM_PWM_Start(BOARD_SERVO_TIM, BOARD_SERVO_EL_CHANNEL);
   __HAL_UART_ENABLE_IT(BOARD_CONSOLE_UART, UART_IT_RXNE);

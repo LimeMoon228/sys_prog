@@ -22,8 +22,11 @@ typedef struct {
   void *ctx;
 } adc_in_t;
 
+/* Час. micros() — 32-бітний лічильник мікросекунд (на платі — TIM14 + розширення в перериванні), переповнюється
+   кожні 2^32 мкс = 71,6 хв; різниця двох беззнакових значень коректна, якщо інтервал коротший за це */
 typedef struct {
   uint32_t (*millis)(void *ctx);
+  uint32_t (*micros)(void *ctx);
   void (*delay_ms)(void *ctx, uint32_t ms);
   void *ctx;
 } time_src_t;
@@ -33,17 +36,43 @@ typedef struct {
   void *ctx;
 } gpio_out_t;
 
-/* Подія з переривання (кнопка): take() повертає true один раз на кожну подію */
+/* Кнопка: фронти з антибрязкотом і мітками часу, зафіксованими в перериванні */
 typedef struct {
-  bool (*take)(void *ctx);
+  /* Наступний фронт з черги: момент (micros) і новий стан (true — натиснута); false — черга порожня */
+  bool (*pop_edge)(void *ctx, uint32_t *t_us, bool *pressed);
+  /* Поточний рівень входу (true — натиснута) */
+  bool (*is_pressed)(void *ctx);
   void *ctx;
-} event_src_t;
+} button_src_t;
 
 /* Текстова консоль: read_char() повертає -1, якщо прийнятих символів немає */
 typedef struct {
   void (*write)(void *ctx, const char *buf, size_t len);
   int (*read_char)(void *ctx);
+  /* Момент (micros) прийому чергового символу кінця рядка CR/LF — фіксується в перериванні прийому */
+  bool (*pop_eol)(void *ctx, uint32_t *t_us);
+  /* Скільки прийнятих байтів втрачено: кільцевий буфер повний або переповнення приймача (ORE) */
+  uint32_t (*rx_dropped)(void *ctx);
   void *ctx;
 } console_t;
+
+/* Генератор тестових натискань кнопки на апаратному таймері (стенд форми B, ЛР3 п. 6.2.2):
+   count натискань тривалістю press_ms з випадковими паузами gap_min_ms..gap_max_ms (xorshift32 від seed) */
+typedef struct {
+  void (*start)(void *ctx, uint16_t count, uint16_t press_ms, uint16_t gap_min_ms, uint16_t gap_max_ms,
+                uint32_t seed);
+  uint16_t (*remaining)(void *ctx);
+  void *ctx;
+} stim_t;
+
+/* Системні сервіси: пам'ять і перезапуск */
+typedef struct {
+  uint32_t (*stack_used)(void *ctx);   /* виміряна глибина стека (stack painting), Б */
+  uint32_t (*stack_size)(void *ctx);   /* розмір зафарбованої області (від кінця .bss/heap до вершини), Б */
+  uint32_t (*heap_used)(void *ctx);    /* скільки байтів видав _sbrk (heap) */
+  uint32_t (*timer_wraps)(void *ctx);  /* скільки разів переповнився 32-бітний micros() */
+  void (*reset)(void *ctx);            /* програмний перезапуск МК */
+  void *ctx;
+} sys_t;
 
 #endif /* HW_IO_H */

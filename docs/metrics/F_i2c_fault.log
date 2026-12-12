@@ -1,0 +1,62 @@
+
+# 6.2.4 — відмова пристрою: на ~10 с SDA затискається на землю перемикачем sw_sda у симуляторі (вручну/GUI),
+
+# потім відпускається. Скрипт лише вимірює: до, під час і після відмови.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1205 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- 15 с норма, далі перемикач SDA -> GND на 10 с, потім назад, ще 15 с ---
+E dev=oled bus=TIMEOUT
+E dev=mpu6050 bus=TIMEOUT
+EV recover dev=oled
+EV recover dev=mpu6050
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=34 avg_us=1956 max_us=3017
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=836 min_us=728 avg_us=742 max_us=767
+STAT name=imu n=346 min_us=1777 avg_us=1972 max_us=22988
+STAT name=oled n=79 min_us=4449 avg_us=99704 max_us=103013
+STAT name=led n=99 min_us=34 avg_us=34 max_us=37
+STAT name=log n=3 min_us=5357 avg_us=5379 max_us=5422
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=199746 min_us=198 avg_us=246 max_us=103929
+STAT name=loop_exec n=199747 min_us=178 avg_us=226 max_us=103908
+STAT name=adc4 n=836 min_us=150 avg_us=150 max_us=154
+STAT name=mpu_read n=343 min_us=1721 avg_us=1776 max_us=20345
+STAT name=oled_frame n=77 min_us=20760 avg_us=99821 max_us=100897
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=3 min_us=5324 avg_us=5325 max_us=5327
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=25 min_us=103 avg_us=3904 max_us=7794
+JIT name=ctrl period_us=50000 n=835 min_us=-20709 max_us=101028 out_of_tol=82 tol_us=2000 missed=143
+HIST name=ctrl over=143 n=84,472,195,2,1,1,2,2,9,67
+JIT name=imu period_us=100000 n=342 min_us=-98031 max_us=15076222 out_of_tol=136 tol_us=2000 missed=151
+HIST name=imu over=151 n=21,138,47,0,0,0,0,1,133,2
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=145 avg_us=797 max_us=1449
+HIST name=lat_cli over=0 n=0,0,1,1,0,0,0,0,0,0
+LOAD last_pm=235 avg_pm=186 min_pm=14 max_pm=241 windows=49
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=1
+trace
+TRACE n=11 lost=0 boot_us=4234936583
+EVT t_us=18905389 name=cdone arg=0
+EVT t_us=36232093 name=i2cerr arg=2
+EVT t_us=36261081 name=i2cerr arg=1
+EVT t_us=46711509 name=recov arg=2
+EVT t_us=51318238 name=recov arg=1
+EVT t_us=60030843 name=wrap arg=1
+EVT t_us=66119356 name=rx arg=0
+EVT t_us=66120805 name=cstart arg=0
+EVT t_us=66291187 name=cdone arg=0
+EVT t_us=68402812 name=rx arg=0
+EVT t_us=68402846 name=cstart arg=0
+mem
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=1

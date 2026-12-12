@@ -14,16 +14,23 @@ LDLIBS  := -lm
 UNITY   := unity/unity.c
 DEVICES := $(FW)/Devices/ldr.c $(FW)/Devices/mpu6050.c $(FW)/Devices/servo.c \
            $(FW)/Devices/ssd1306.c
-APP     := $(FW)/App/app.c $(FW)/App/cli.c $(FW)/App/selftest.c $(FW)/App/quadrant.c
+APP     := $(FW)/App/app.c $(FW)/App/cli.c $(FW)/App/selftest.c $(FW)/App/quadrant.c $(FW)/App/control.c \
+           $(FW)/App/config.c $(FW)/App/button.c $(FW)/App/logbook.c $(FW)/App/perf.c $(FW)/App/sunsim.c \
+           $(FW)/App/fmt.c
 FAKES   := fakes/fake_i2c.c fakes/fake_hw.c
 
-TESTS   := test_ldr test_quadrant test_servo test_mpu6050 test_ssd1306 test_app
+TESTS   := test_ldr test_quadrant test_servo test_mpu6050 test_ssd1306 test_perf test_control test_button \
+           test_logbook test_app
 
 SRC_test_ldr      := $(FW)/Devices/ldr.c
 SRC_test_quadrant := $(FW)/App/quadrant.c
 SRC_test_servo    := $(FW)/Devices/servo.c fakes/fake_hw.c
 SRC_test_mpu6050  := $(FW)/Devices/mpu6050.c fakes/fake_i2c.c
 SRC_test_ssd1306  := $(FW)/Devices/ssd1306.c fakes/fake_i2c.c
+SRC_test_perf     := $(FW)/App/perf.c $(FW)/App/fmt.c
+SRC_test_control  := $(FW)/App/control.c $(FW)/App/config.c $(FW)/App/quadrant.c $(FW)/App/sunsim.c
+SRC_test_button   := $(FW)/App/button.c $(FW)/App/config.c
+SRC_test_logbook  := $(FW)/App/logbook.c $(FW)/App/config.c fakes/fake_hw.c
 SRC_test_app      := $(APP) $(DEVICES) $(FAKES)
 
 .PHONY: all test coverage clean
@@ -51,7 +58,7 @@ coverage: test
 	      --txt $(BUILD)/coverage/summary.txt --html-details $(BUILD)/coverage/index.html
 	@cat $(BUILD)/coverage/summary.txt
 	gcovr --root . --object-directory $(BUILD) --filter '\.\./firmware/(App|Devices)/' \
-	      --print-summary --fail-under-line $(COVERAGE_MIN) --output /dev/null
+	      --print-summary --fail-under-line $(COVERAGE_MIN) --output $(BUILD)/coverage/check.txt
 
 clean:
 	rm -rf $(BUILD)

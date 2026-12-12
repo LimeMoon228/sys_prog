@@ -28,6 +28,8 @@ void ssd1306_text(ssd1306_t *dev, uint8_t col, uint8_t page, const char *s);
 /* Горизонтальна смуга довжиною len пікселів у сторінці page */
 void ssd1306_bar(ssd1306_t *dev, uint8_t col, uint8_t page, uint8_t len);
 bus_status_t ssd1306_flush(ssd1306_t *dev);
+/* Передати одну сторінку (128 Б) — для порційного оновлення кадру за кілька проходів головного циклу */
+bus_status_t ssd1306_flush_page(ssd1306_t *dev, uint8_t page);
 
 /* Таблиця команд ініціалізації (для тестів послідовності) */
 extern const uint8_t ssd1306_init_cmds[];

@@ -9,8 +9,9 @@ TARGET = firmware
 ######################################
 # debug build?
 DEBUG = 1
-# optimization (-Os: прошивка з драйверами не вміщується в 32 КБ при -Og)
-OPT = -Os
+# optimization (-Os: прошивка з драйверами не вміщується в 32 КБ при -Og).
+# -flto: оптимізація під час компонування (ЛР3) — мінус 3,3 КБ flash; без неї повний продукт не вміщується
+OPT = -Os -flto
 
 
 #######################################
@@ -30,14 +31,22 @@ Core/Src/stm32c0xx_hal_msp.c \
 Platform/platform_bus.c \
 Platform/platform_io.c \
 Platform/platform_sd.c \
+Platform/platform_sys.c \
 Devices/ldr.c \
 Devices/mpu6050.c \
 Devices/servo.c \
 Devices/ssd1306.c \
 App/app.c \
+App/button.c \
 App/cli.c \
+App/config.c \
+App/control.c \
+App/fmt.c \
+App/logbook.c \
+App/perf.c \
 App/quadrant.c \
-App/selftest.c
+App/selftest.c \
+App/sunsim.c
 
 # Сторонній код (ST HAL/CMSIS, драйвер microSD kiwih/ChaN): лише -Wall, без -Wextra
 VENDOR_SOURCES = \
@@ -109,10 +118,19 @@ MCU = $(CPU) -mthumb $(FPU) $(FLOAT-ABI)
 # AS defines
 AS_DEFS =
 
+# Ідентифікація збірки (ЛР3 п. 6: «кожен сценарій — на тій самій збірці, хеш у банері і логах»).
+# FW_BUILD — хеш вихідних файлів власного коду (без git); FW_GIT — git-хеш, якщо його передали:
+# make FW_GIT=<hash>, у CI — змінна середовища GITHUB_SHA
+LDSCRIPT_HASH = STM32C031C6Tx_FLASH.ld
+FW_BUILD := $(shell cat $(sort $(wildcard App/*.[ch] Devices/*.[ch] Interfaces/*.h Platform/*.[ch] Core/Src/*.c Core/Inc/*.h) $(LDSCRIPT_HASH)) | sha1sum | cut -c1-8)
+FW_GIT ?= $(if $(GITHUB_SHA),$(shell echo $(GITHUB_SHA) | cut -c1-7),local)
+
 # C defines
 C_DEFS =  \
 -DUSE_HAL_DRIVER \
--DSTM32C031xx
+-DSTM32C031xx \
+-DFW_BUILD=\"$(FW_BUILD)\" \
+-DFW_GIT=\"$(FW_GIT)\"
 
 
 # AS includes
@@ -158,7 +176,9 @@ LDSCRIPT = STM32C031C6Tx_FLASH.ld
 # libraries
 LIBS = -lc -lm -lnosys
 LIBDIR =
-LDFLAGS = $(MCU) -specs=nano.specs -T$(LDSCRIPT) $(LIBDIR) $(LIBS) -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref -Wl,--gc-sections
+# --print-memory-usage: заповнення регіонів FLASH/RAM після кожної збірки (ЛР3 п. 5.4)
+LDFLAGS = $(MCU) $(OPT) -specs=nano.specs -T$(LDSCRIPT) $(LIBDIR) $(LIBS) -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref \
+          -Wl,--gc-sections -Wl,--print-memory-usage
 
 # default action: build all
 all: $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET).bin
@@ -198,6 +218,13 @@ $(BUILD_DIR)/%.bin: $(BUILD_DIR)/%.elf | $(BUILD_DIR)
 
 $(BUILD_DIR):
 	mkdir -p $@
+
+# main.c вбудовує FW_BUILD/FW_GIT у банер: перекомпілювати його, коли змінився хеш
+$(BUILD_DIR)/fw_build.stamp: FORCE | $(BUILD_DIR)
+	@echo '$(FW_BUILD) $(FW_GIT)' | cmp -s - $@ || echo '$(FW_BUILD) $(FW_GIT)' > $@
+$(BUILD_DIR)/main.o: $(BUILD_DIR)/fw_build.stamp
+.PHONY: FORCE
+FORCE:
 
 #######################################
 # clean up

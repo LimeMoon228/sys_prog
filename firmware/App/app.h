@@ -9,6 +9,14 @@
 #include "i2c_bus.h"
 #include "block_dev.h"
 
+/* Службові піни для логічного аналізатора (методичка ЛР3 п. 5.3) */
+enum {
+  PROBE_CTRL = 0,   /* високий рівень на час задачі керування (АЦП + регулятор) */
+  PROBE_REACT,      /* імпульс на початку реакції на подію (кнопка, команда CLI) */
+  PROBE_LONG,       /* високий рівень на час довгої операції (кадр OLED, запис/читання SD, log dump) */
+  PROBE_COUNT
+};
+
 typedef struct {
   const console_t *console;
   const time_src_t *time;
@@ -18,11 +26,15 @@ typedef struct {
   const pwm_out_t *servo_el;
   const adc_in_t *ldr_adc;     /* 4 канали: TL, TR, BL, BR */
   const gpio_out_t *led;
-  const gpio_out_t *dbg_adc;   /* службовий пін: високий рівень на час вимірювання АЦП */
-  const event_src_t *button;
+  const gpio_out_t *probe[PROBE_COUNT];
+  const button_src_t *button;
+  const stim_t *stim;
+  const sys_t *sys;
   uint32_t sysclk_hz;
   uint32_t hal_version;        /* 0xMMmmpp00 */
   bool adc_calibrated;
+  const char *build_id;        /* хеш вихідних файлів прошивки (Makefile) */
+  const char *git_id;          /* git-хеш, якщо переданий у збірку; інакше "local" */
 } app_hw_t;
 
 void app_init(const app_hw_t *hw);

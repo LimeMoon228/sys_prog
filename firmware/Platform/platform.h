@@ -1,7 +1,7 @@
 #ifndef PLATFORM_H
 #define PLATFORM_H
 
-/* Платформа: реалізації інтерфейсів Interfaces/ поверх STM32 HAL. Використовується лише з Core/ (main.c). */
+/* Платформа: реалізації інтерфейсів Interfaces/ поверх STM32 HAL. Використовується лише з Core/ (main.c, *_it.c). */
 
 #include <stdbool.h>
 #include "hw_io.h"
@@ -15,14 +15,25 @@ extern const pwm_out_t plat_servo_el;
 extern const adc_in_t plat_ldr_adc;
 extern const time_src_t plat_time;
 extern const gpio_out_t plat_led;
-extern const gpio_out_t plat_dbg_adc;
-extern const event_src_t plat_button;
+extern const gpio_out_t plat_prb_ctrl;
+extern const gpio_out_t plat_prb_react;
+extern const gpio_out_t plat_prb_long;
+extern const button_src_t plat_button;
 extern const console_t plat_console;
+extern const stim_t plat_stim;
+extern const sys_t plat_sys;
 
-/* Запуск ШІМ, калібрування АЦП, прийом UART за перериванням. Викликати після MX_*_Init(). */
+/* Зафарбувати вільну RAM шаблоном (stack painting). Викликати першим рядком main() */
+void platform_stack_paint(void);
+/* Запуск ШІМ і лічильника часу, калібрування АЦП, прийом UART за перериванням. Викликати після MX_*_Init(). */
 void platform_init(void);
 bool platform_adc_calibrated(void);
-/* Обробник прийому консолі; викликається з USART2_IRQHandler замість HAL_UART_IRQHandler */
+/* Обробники переривань; викликаються з stm32c0xx_it.c замість обробників HAL */
 void platform_console_irq(void);
+void platform_perf_irq(void);
+void platform_stim_irq(void);
+void platform_stim_init(void);
+/* Скільки разів переповнився 32-бітний micros() (для sys_t) */
+uint32_t platform_timer_wraps(void);
 
 #endif /* PLATFORM_H */

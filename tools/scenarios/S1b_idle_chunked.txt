@@ -1,0 +1,11 @@
+# S1b — той самий простій, але кадр OLED передається по сторінці (128 Б) за прохід циклу: обхід без ОС (машина станів).
+sun 120 45@6
+cfg oledmode 1
+stats reset
+trace clear
+# --- вимірювання 60 с ---
+wait 60
+stats
+trace
+mem
+cfg oledmode 0

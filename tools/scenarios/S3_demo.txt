@@ -1,0 +1,17 @@
+# Відеозвіт ЛР3 (≈ 45 с): скорочений S3 — довга операція (log dump ≈ 6,7 с), під час неї натискання кнопки від
+# генератора (можна ще клацнути B1 на платі вручну) і потік із 20 команд status; наприкінці — статистика затримок.
+sun 100 40@6
+log test 600@6
+stats reset
+trace clear
+tlm 1@2
+stim 8 150 3@1
+log dump@1
+burst 20 status@1
+waitfor OK dump@120
+wait 3
+log dump@1
+waitfor OK dump@120
+wait 3
+tlm 0@2
+stats

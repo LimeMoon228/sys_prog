@@ -1,0 +1,40 @@
+# S3 — найгірший: усе одночасно. Довга операція — передача журналу на хост (log dump, 600+ записів ≈ 5 с), дампи
+# йдуть один за одним ~50 с; періодичні задачі; 50 подій кнопки від генератора (випадкові моменти, seed 3);
+# стрибки сонця між дампами; двічі потік із 20 команд status без пауз (140 Б при буфері прийому 64 Б).
+sun 100 40@6
+cfg logp 10
+log test 600@6
+stats reset
+trace clear
+tlm 1@1
+# --- вимірювання ---
+stim 50 150 3@1
+log dump@1
+waitfor OK dump@300
+log dump@1
+waitfor OK dump@300
+sun 140 30@1
+log dump@1
+burst 20 status@1
+waitfor OK dump@300
+log dump@1
+waitfor OK dump@300
+sun 90 60@1
+log dump@1
+waitfor OK dump@300
+log dump@1
+burst 20 status@1
+waitfor OK dump@300
+sun 60 30@1
+log dump@1
+waitfor OK dump@300
+log dump@1
+waitfor OK dump@300
+log dump@1
+waitfor OK dump@300
+wait 8
+tlm 0@3
+stats
+trace
+mem
+log stat
