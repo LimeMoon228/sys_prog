@@ -1,0 +1,56 @@
+
+# FR-05 — ніч/день: модель сонця з нульовою інтенсивністю (Σb = 0 < 10 %) — NIGHT через 10 с і паркування;
+
+# повернення інтенсивності — DAY через 10 с; коротке затемнення (3 с) переходу не викликає.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+trace clear
+OK trace clear
+sun 120 45 0
+OK sun az=120 el=45 pm=0
+sun 120 45
+OK sun az=120 el=45 pm=1000
+sun 120 45 0
+OK sun az=120 el=45 pm=0
+EV night sum=0
+status
+STATUS mode=AUTO night=1 lock=0 tilt=0 az=0 el=900 e_az=0 e_el=0 sum=0 cal=no oled=OK mpu=OK sd=OK log=6 sun=on tlm=0
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV day sum=4000
+status
+STATUS mode=AUTO night=0 lock=0 tilt=0 az=1217 el=446 e_az=62 e_el=13 sum=4000 cal=no oled=OK mpu=OK sd=OK log=7 sun=on tlm=0
+EV lock az=1217 el=446
+EV lock az=1204 el=446
+trace
+TRACE n=30 lost=0 boot_us=4234936583
+EVT t_us=218646243 name=cdone arg=0
+EVT t_us=220733706 name=rx arg=0
+EVT t_us=220733873 name=cstart arg=0
+EVT t_us=220734343 name=sun arg=1200
+EVT t_us=220736855 name=cdone arg=0
+EVT t_us=223816962 name=rx arg=0
+EVT t_us=223817057 name=cstart arg=0
+EVT t_us=223817498 name=sun arg=1200
+EVT t_us=223820330 name=cdone arg=0
+EVT t_us=226916779 name=rx arg=0
+EVT t_us=226916858 name=cstart arg=0
+EVT t_us=226917326 name=sun arg=1200
+EVT t_us=226919837 name=cdone arg=0
+EVT t_us=238292420 name=night arg=0
+EVT t_us=240698473 name=rx arg=0
+EVT t_us=240698526 name=cstart arg=0
+EVT t_us=240710268 name=cdone arg=0
+EVT t_us=242773824 name=rx arg=0
+EVT t_us=242773984 name=cstart arg=0
+EVT t_us=242774426 name=sun arg=1200
+EVT t_us=242777260 name=cdone arg=0
+EVT t_us=254143425 name=day arg=4000
+EVT t_us=256831509 name=rx arg=0
+EVT t_us=256831641 name=cstart arg=0
+EVT t_us=256844246 name=cdone arg=0
+EVT t_us=256845051 name=lock arg=0
+EVT t_us=256992276 name=unlock arg=0
+EVT t_us=257692179 name=lock arg=0
+EVT t_us=259739446 name=rx arg=0
+EVT t_us=259739604 name=cstart arg=0

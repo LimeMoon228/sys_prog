@@ -1,0 +1,1204 @@
+
+# 6.2.6 — тривала робота: режим S2 щонайменше 60 хв. Перед стартом журнал заповнюється до 900 записів, щоб кільце
+
+# (1024) за годину перейшло через межу. Перевірка: heap, переповнення micros(), статистика, цілісність журналу.
+sun 100 40
+OK sun az=100 el=40 pm=1000
+EV lock az=994 el=398
+cfg logp 10
+OK cfg logp=10
+log test 900
+OK log test n=900 written=900 head=905
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+mem
+MEM stack_used=744 stack_region=6936 heap_used=0 us_wraps=1
+tlm 0
+OK tlm=0
+
+# --- 60 хв: крок сонця (5°, 3°) кожні 5 хв ---
+sun 105 43
+OK sun az=105 el=43 pm=1000
+EV lock az=1050 el=427
+sun 110 46
+OK sun az=110 el=46 pm=1000
+EV lock az=1099 el=457
+sun 115 49
+OK sun az=115 el=49 pm=1000
+EV lock az=1149 el=487
+sun 120 52
+OK sun az=120 el=52 pm=1000
+EV lock az=1199 el=517
+sun 125 55
+OK sun az=125 el=55 pm=1000
+EV lock az=1249 el=547
+sun 130 58
+OK sun az=130 el=58 pm=1000
+EV lock az=1299 el=577
+sun 135 61
+OK sun az=135 el=61 pm=1000
+EV lock az=1349 el=607
+sun 140 64
+OK sun az=140 el=64 pm=1000
+EV lock az=1399 el=637
+sun 145 67
+OK sun az=145 el=67 pm=1000
+EV lock az=1449 el=667
+sun 150 70
+OK sun az=150 el=70 pm=1000
+EV lock az=1499 el=697
+sun 155 73
+OK sun az=155 el=73 pm=1000
+EV lock az=1549 el=727
+sun 160 76
+OK sun az=160 el=76 pm=1000
+EV lock az=1599 el=757
+
+# --- підсумок ---
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=26 min_us=34 avg_us=2533 max_us=9072
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=57757 min_us=712 avg_us=728 max_us=3111
+STAT name=imu n=36099 min_us=1776 avg_us=1792 max_us=1804
+STAT name=oled n=7220 min_us=102572 avg_us=103039 max_us=103112
+STAT name=led n=7220 min_us=35 avg_us=41 max_us=46
+STAT name=log n=361 min_us=5419 avg_us=5429 max_us=5503
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=13312295 min_us=195 avg_us=271 max_us=114843
+STAT name=loop_exec n=13312296 min_us=174 avg_us=250 max_us=114822
+STAT name=adc4 n=57757 min_us=149 avg_us=150 max_us=156
+STAT name=mpu_read n=36099 min_us=1720 avg_us=1722 max_us=1731
+STAT name=oled_frame n=7220 min_us=100413 avg_us=100857 max_us=100902
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=361 min_us=5319 avg_us=5328 max_us=5402
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=61 min_us=103 avg_us=2522 max_us=7794
+JIT name=ctrl period_us=50000 n=57756 min_us=-2641 max_us=107035 out_of_tol=7224 tol_us=2000 missed=12759
+HIST name=ctrl over=12759 n=4226,31670,14636,0,4,0,0,0,1681,5539
+JIT name=imu period_us=100000 n=36098 min_us=-15055 max_us=12822 out_of_tol=14441 tol_us=2000 missed=0
+HIST name=imu over=0 n=2383,13722,5552,0,0,13948,493,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=16 min_us=30 avg_us=11585 max_us=86091
+HIST name=lat_cli over=0 n=0,3,9,0,0,0,1,2,1,0
+LOAD last_pm=241 avg_pm=235 min_pm=234 max_pm=308 windows=3609
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=824 stack_region=6936 heap_used=0 us_wraps=1
+mem
+MEM stack_used=824 stack_region=6936 heap_used=0 us_wraps=1
+log stat
+LOGSTAT head=1267 oldest=256 count=1011 sectors=64 base_lba=16318 period_s=10 errors=0 lost=0
+log dump
+LOG seq=256 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=251
+LOG seq=257 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=252
+LOG seq=258 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=253
+LOG seq=259 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=254
+LOG seq=260 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=255
+LOG seq=261 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=256
+LOG seq=262 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=257
+LOG seq=263 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=258
+LOG seq=264 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=259
+LOG seq=265 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=260
+LOG seq=266 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=261
+LOG seq=267 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=262
+LOG seq=268 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=263
+LOG seq=269 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=264
+LOG seq=270 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=265
+LOG seq=271 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=266
+LOG seq=272 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=267
+LOG seq=273 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=268
+LOG seq=274 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=269
+LOG seq=275 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=270
+LOG seq=276 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=271
+LOG seq=277 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=272
+LOG seq=278 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=273
+LOG seq=279 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=274
+LOG seq=280 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=275
+LOG seq=281 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=276
+LOG seq=282 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=277
+LOG seq=283 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=278
+LOG seq=284 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=279
+LOG seq=285 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=280
+LOG seq=286 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=281
+LOG seq=287 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=282
+LOG seq=288 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=283
+LOG seq=289 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=284
+LOG seq=290 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=285
+LOG seq=291 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=286
+LOG seq=292 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=287
+LOG seq=293 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=288
+LOG seq=294 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=289
+LOG seq=295 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=290
+LOG seq=296 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=291
+LOG seq=297 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=292
+LOG seq=298 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=293
+LOG seq=299 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=294
+LOG seq=300 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=295
+LOG seq=301 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=296
+LOG seq=302 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=297
+LOG seq=303 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=298
+LOG seq=304 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=299
+LOG seq=305 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=300
+LOG seq=306 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=301
+LOG seq=307 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=302
+LOG seq=308 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=303
+LOG seq=309 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=304
+LOG seq=310 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=305
+LOG seq=311 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=306
+LOG seq=312 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=307
+LOG seq=313 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=308
+LOG seq=314 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=309
+LOG seq=315 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=310
+LOG seq=316 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=311
+LOG seq=317 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=312
+LOG seq=318 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=313
+LOG seq=319 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=314
+LOG seq=320 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=315
+LOG seq=321 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=316
+LOG seq=322 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=317
+LOG seq=323 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=318
+LOG seq=324 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=319
+LOG seq=325 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=320
+LOG seq=326 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=321
+LOG seq=327 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=322
+LOG seq=328 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=323
+LOG seq=329 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=324
+LOG seq=330 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=325
+LOG seq=331 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=326
+LOG seq=332 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=327
+LOG seq=333 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=328
+LOG seq=334 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=329
+LOG seq=335 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=330
+LOG seq=336 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=331
+LOG seq=337 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=332
+LOG seq=338 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=333
+LOG seq=339 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=334
+LOG seq=340 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=335
+LOG seq=341 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=336
+LOG seq=342 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=337
+LOG seq=343 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=338
+LOG seq=344 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=339
+LOG seq=345 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=340
+LOG seq=346 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=341
+LOG seq=347 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=342
+LOG seq=348 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=343
+LOG seq=349 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=344
+LOG seq=350 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=345
+LOG seq=351 t_s=219 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=346
+LOG seq=352 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=347
+LOG seq=353 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=348
+LOG seq=354 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=349
+LOG seq=355 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=350
+LOG seq=356 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=351
+LOG seq=357 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=352
+LOG seq=358 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=353
+LOG seq=359 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=354
+LOG seq=360 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=355
+LOG seq=361 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=356
+LOG seq=362 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=357
+LOG seq=363 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=358
+LOG seq=364 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=359
+LOG seq=365 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=360
+LOG seq=366 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=361
+LOG seq=367 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=362
+LOG seq=368 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=363
+LOG seq=369 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=364
+LOG seq=370 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=365
+LOG seq=371 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=366
+LOG seq=372 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=367
+LOG seq=373 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=368
+LOG seq=374 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=369
+LOG seq=375 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=370
+LOG seq=376 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=371
+LOG seq=377 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=372
+LOG seq=378 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=373
+LOG seq=379 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=374
+LOG seq=380 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=375
+LOG seq=381 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=376
+LOG seq=382 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=377
+LOG seq=383 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=378
+LOG seq=384 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=379
+LOG seq=385 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=380
+LOG seq=386 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=381
+LOG seq=387 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=382
+LOG seq=388 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=383
+LOG seq=389 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=384
+LOG seq=390 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=385
+LOG seq=391 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=386
+LOG seq=392 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=387
+LOG seq=393 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=388
+LOG seq=394 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=389
+LOG seq=395 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=390
+LOG seq=396 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=391
+LOG seq=397 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=392
+LOG seq=398 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=393
+LOG seq=399 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=394
+LOG seq=400 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=395
+LOG seq=401 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=396
+LOG seq=402 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=397
+LOG seq=403 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=398
+LOG seq=404 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=399
+LOG seq=405 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=400
+LOG seq=406 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=401
+LOG seq=407 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=402
+LOG seq=408 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=403
+LOG seq=409 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=404
+LOG seq=410 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=405
+LOG seq=411 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=406
+LOG seq=412 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=407
+LOG seq=413 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=408
+LOG seq=414 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=409
+LOG seq=415 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=410
+LOG seq=416 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=411
+LOG seq=417 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=412
+LOG seq=418 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=413
+LOG seq=419 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=414
+LOG seq=420 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=415
+LOG seq=421 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=416
+LOG seq=422 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=417
+LOG seq=423 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=418
+LOG seq=424 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=419
+LOG seq=425 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=420
+LOG seq=426 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=421
+LOG seq=427 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=422
+LOG seq=428 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=423
+LOG seq=429 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=424
+LOG seq=430 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=425
+LOG seq=431 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=426
+LOG seq=432 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=427
+LOG seq=433 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=428
+LOG seq=434 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=429
+LOG seq=435 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=430
+LOG seq=436 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=431
+LOG seq=437 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=432
+LOG seq=438 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=433
+LOG seq=439 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=434
+LOG seq=440 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=435
+LOG seq=441 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=436
+LOG seq=442 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=437
+LOG seq=443 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=438
+LOG seq=444 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=439
+LOG seq=445 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=440
+LOG seq=446 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=441
+LOG seq=447 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=442
+LOG seq=448 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=443
+LOG seq=449 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=444
+LOG seq=450 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=445
+LOG seq=451 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=446
+LOG seq=452 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=447
+LOG seq=453 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=448
+LOG seq=454 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=449
+LOG seq=455 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=450
+LOG seq=456 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=451
+LOG seq=457 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=452
+LOG seq=458 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=453
+LOG seq=459 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=454
+LOG seq=460 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=455
+LOG seq=461 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=456
+LOG seq=462 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=457
+LOG seq=463 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=458
+LOG seq=464 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=459
+LOG seq=465 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=460
+LOG seq=466 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=461
+LOG seq=467 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=462
+LOG seq=468 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=463
+LOG seq=469 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=464
+LOG seq=470 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=465
+LOG seq=471 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=466
+LOG seq=472 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=467
+LOG seq=473 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=468
+LOG seq=474 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=469
+LOG seq=475 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=470
+LOG seq=476 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=471
+LOG seq=477 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=472
+LOG seq=478 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=473
+LOG seq=479 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=474
+LOG seq=480 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=475
+LOG seq=481 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=476
+LOG seq=482 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=477
+LOG seq=483 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=478
+LOG seq=484 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=479
+LOG seq=485 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=480
+LOG seq=486 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=481
+LOG seq=487 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=482
+LOG seq=488 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=483
+LOG seq=489 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=484
+LOG seq=490 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=485
+LOG seq=491 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=486
+LOG seq=492 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=487
+LOG seq=493 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=488
+LOG seq=494 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=489
+LOG seq=495 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=490
+LOG seq=496 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=491
+LOG seq=497 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=492
+LOG seq=498 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=493
+LOG seq=499 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=494
+LOG seq=500 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=495
+LOG seq=501 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=496
+LOG seq=502 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=497
+LOG seq=503 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=498
+LOG seq=504 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=499
+LOG seq=505 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=500
+LOG seq=506 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=501
+LOG seq=507 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=502
+LOG seq=508 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=503
+LOG seq=509 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=504
+LOG seq=510 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=505
+LOG seq=511 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=506
+LOG seq=512 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=507
+LOG seq=513 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=508
+LOG seq=514 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=509
+LOG seq=515 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=510
+LOG seq=516 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=511
+LOG seq=517 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=512
+LOG seq=518 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=513
+LOG seq=519 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=514
+LOG seq=520 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=515
+LOG seq=521 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=516
+LOG seq=522 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=517
+LOG seq=523 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=518
+LOG seq=524 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=519
+LOG seq=525 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=520
+LOG seq=526 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=521
+LOG seq=527 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=522
+LOG seq=528 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=523
+LOG seq=529 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=524
+LOG seq=530 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=525
+LOG seq=531 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=526
+LOG seq=532 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=527
+LOG seq=533 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=528
+LOG seq=534 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=529
+LOG seq=535 t_s=220 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=530
+LOG seq=536 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=531
+LOG seq=537 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=532
+LOG seq=538 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=533
+LOG seq=539 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=534
+LOG seq=540 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=535
+LOG seq=541 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=536
+LOG seq=542 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=537
+LOG seq=543 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=538
+LOG seq=544 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=539
+LOG seq=545 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=540
+LOG seq=546 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=541
+LOG seq=547 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=542
+LOG seq=548 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=543
+LOG seq=549 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=544
+LOG seq=550 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=545
+LOG seq=551 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=546
+LOG seq=552 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=547
+LOG seq=553 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=548
+LOG seq=554 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=549
+LOG seq=555 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=550
+LOG seq=556 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=551
+LOG seq=557 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=552
+LOG seq=558 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=553
+LOG seq=559 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=554
+LOG seq=560 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=555
+LOG seq=561 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=556
+LOG seq=562 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=557
+LOG seq=563 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=558
+LOG seq=564 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=559
+LOG seq=565 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=560
+LOG seq=566 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=561
+LOG seq=567 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=562
+LOG seq=568 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=563
+LOG seq=569 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=564
+LOG seq=570 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=565
+LOG seq=571 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=566
+LOG seq=572 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=567
+LOG seq=573 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=568
+LOG seq=574 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=569
+LOG seq=575 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=570
+LOG seq=576 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=571
+LOG seq=577 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=572
+LOG seq=578 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=573
+LOG seq=579 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=574
+LOG seq=580 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=575
+LOG seq=581 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=576
+LOG seq=582 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=577
+LOG seq=583 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=578
+LOG seq=584 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=579
+LOG seq=585 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=580
+LOG seq=586 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=581
+LOG seq=587 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=582
+LOG seq=588 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=583
+LOG seq=589 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=584
+LOG seq=590 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=585
+LOG seq=591 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=586
+LOG seq=592 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=587
+LOG seq=593 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=588
+LOG seq=594 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=589
+LOG seq=595 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=590
+LOG seq=596 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=591
+LOG seq=597 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=592
+LOG seq=598 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=593
+LOG seq=599 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=594
+LOG seq=600 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=595
+LOG seq=601 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=596
+LOG seq=602 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=597
+LOG seq=603 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=598
+LOG seq=604 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=599
+LOG seq=605 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=600
+LOG seq=606 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=601
+LOG seq=607 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=602
+LOG seq=608 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=603
+LOG seq=609 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=604
+LOG seq=610 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=605
+LOG seq=611 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=606
+LOG seq=612 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=607
+LOG seq=613 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=608
+LOG seq=614 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=609
+LOG seq=615 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=610
+LOG seq=616 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=611
+LOG seq=617 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=612
+LOG seq=618 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=613
+LOG seq=619 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=614
+LOG seq=620 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=615
+LOG seq=621 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=616
+LOG seq=622 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=617
+LOG seq=623 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=618
+LOG seq=624 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=619
+LOG seq=625 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=620
+LOG seq=626 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=621
+LOG seq=627 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=622
+LOG seq=628 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=623
+LOG seq=629 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=624
+LOG seq=630 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=625
+LOG seq=631 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=626
+LOG seq=632 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=627
+LOG seq=633 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=628
+LOG seq=634 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=629
+LOG seq=635 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=630
+LOG seq=636 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=631
+LOG seq=637 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=632
+LOG seq=638 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=633
+LOG seq=639 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=634
+LOG seq=640 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=635
+LOG seq=641 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=636
+LOG seq=642 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=637
+LOG seq=643 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=638
+LOG seq=644 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=639
+LOG seq=645 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=640
+LOG seq=646 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=641
+LOG seq=647 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=642
+LOG seq=648 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=643
+LOG seq=649 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=644
+LOG seq=650 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=645
+LOG seq=651 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=646
+LOG seq=652 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=647
+LOG seq=653 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=648
+LOG seq=654 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=649
+LOG seq=655 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=650
+LOG seq=656 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=651
+LOG seq=657 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=652
+LOG seq=658 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=653
+LOG seq=659 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=654
+LOG seq=660 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=655
+LOG seq=661 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=656
+LOG seq=662 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=657
+LOG seq=663 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=658
+LOG seq=664 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=659
+LOG seq=665 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=660
+LOG seq=666 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=661
+LOG seq=667 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=662
+LOG seq=668 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=663
+LOG seq=669 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=664
+LOG seq=670 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=665
+LOG seq=671 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=666
+LOG seq=672 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=667
+LOG seq=673 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=668
+LOG seq=674 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=669
+LOG seq=675 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=670
+LOG seq=676 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=671
+LOG seq=677 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=672
+LOG seq=678 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=673
+LOG seq=679 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=674
+LOG seq=680 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=675
+LOG seq=681 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=676
+LOG seq=682 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=677
+LOG seq=683 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=678
+LOG seq=684 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=679
+LOG seq=685 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=680
+LOG seq=686 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=681
+LOG seq=687 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=682
+LOG seq=688 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=683
+LOG seq=689 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=684
+LOG seq=690 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=685
+LOG seq=691 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=686
+LOG seq=692 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=687
+LOG seq=693 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=688
+LOG seq=694 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=689
+LOG seq=695 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=690
+LOG seq=696 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=691
+LOG seq=697 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=692
+LOG seq=698 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=693
+LOG seq=699 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=694
+LOG seq=700 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=695
+LOG seq=701 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=696
+LOG seq=702 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=697
+LOG seq=703 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=698
+LOG seq=704 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=699
+LOG seq=705 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=700
+LOG seq=706 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=701
+LOG seq=707 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=702
+LOG seq=708 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=703
+LOG seq=709 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=704
+LOG seq=710 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=705
+LOG seq=711 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=706
+LOG seq=712 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=707
+LOG seq=713 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=708
+LOG seq=714 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=709
+LOG seq=715 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=710
+LOG seq=716 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=711
+LOG seq=717 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=712
+LOG seq=718 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=713
+LOG seq=719 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=714
+LOG seq=720 t_s=221 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=715
+LOG seq=721 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=716
+LOG seq=722 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=717
+LOG seq=723 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=718
+LOG seq=724 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=719
+LOG seq=725 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=720
+LOG seq=726 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=721
+LOG seq=727 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=722
+LOG seq=728 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=723
+LOG seq=729 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=724
+LOG seq=730 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=725
+LOG seq=731 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=726
+LOG seq=732 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=727
+LOG seq=733 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=728
+LOG seq=734 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=729
+LOG seq=735 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=730
+LOG seq=736 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=731
+LOG seq=737 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=732
+LOG seq=738 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=733
+LOG seq=739 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=734
+LOG seq=740 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=735
+LOG seq=741 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=736
+LOG seq=742 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=737
+LOG seq=743 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=738
+LOG seq=744 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=739
+LOG seq=745 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=740
+LOG seq=746 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=741
+LOG seq=747 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=742
+LOG seq=748 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=743
+LOG seq=749 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=744
+LOG seq=750 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=745
+LOG seq=751 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=746
+LOG seq=752 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=747
+LOG seq=753 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=748
+LOG seq=754 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=749
+LOG seq=755 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=750
+LOG seq=756 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=751
+LOG seq=757 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=752
+LOG seq=758 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=753
+LOG seq=759 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=754
+LOG seq=760 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=755
+LOG seq=761 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=756
+LOG seq=762 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=757
+LOG seq=763 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=758
+LOG seq=764 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=759
+LOG seq=765 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=760
+LOG seq=766 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=761
+LOG seq=767 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=762
+LOG seq=768 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=763
+LOG seq=769 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=764
+LOG seq=770 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=765
+LOG seq=771 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=766
+LOG seq=772 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=767
+LOG seq=773 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=768
+LOG seq=774 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=769
+LOG seq=775 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=770
+LOG seq=776 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=771
+LOG seq=777 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=772
+LOG seq=778 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=773
+LOG seq=779 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=774
+LOG seq=780 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=775
+LOG seq=781 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=776
+LOG seq=782 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=777
+LOG seq=783 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=778
+LOG seq=784 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=779
+LOG seq=785 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=780
+LOG seq=786 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=781
+LOG seq=787 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=782
+LOG seq=788 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=783
+LOG seq=789 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=784
+LOG seq=790 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=785
+LOG seq=791 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=786
+LOG seq=792 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=787
+LOG seq=793 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=788
+LOG seq=794 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=789
+LOG seq=795 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=790
+LOG seq=796 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=791
+LOG seq=797 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=792
+LOG seq=798 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=793
+LOG seq=799 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=794
+LOG seq=800 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=795
+LOG seq=801 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=796
+LOG seq=802 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=797
+LOG seq=803 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=798
+LOG seq=804 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=799
+LOG seq=805 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=800
+LOG seq=806 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=801
+LOG seq=807 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=802
+LOG seq=808 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=803
+LOG seq=809 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=804
+LOG seq=810 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=805
+LOG seq=811 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=806
+LOG seq=812 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=807
+LOG seq=813 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=808
+LOG seq=814 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=809
+LOG seq=815 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=810
+LOG seq=816 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=811
+LOG seq=817 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=812
+LOG seq=818 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=813
+LOG seq=819 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=814
+LOG seq=820 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=815
+LOG seq=821 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=816
+LOG seq=822 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=817
+LOG seq=823 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=818
+LOG seq=824 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=819
+LOG seq=825 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=820
+LOG seq=826 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=821
+LOG seq=827 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=822
+LOG seq=828 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=823
+LOG seq=829 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=824
+LOG seq=830 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=825
+LOG seq=831 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=826
+LOG seq=832 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=827
+LOG seq=833 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=828
+LOG seq=834 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=829
+LOG seq=835 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=830
+LOG seq=836 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=831
+LOG seq=837 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=832
+LOG seq=838 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=833
+LOG seq=839 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=834
+LOG seq=840 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=835
+LOG seq=841 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=836
+LOG seq=842 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=837
+LOG seq=843 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=838
+LOG seq=844 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=839
+LOG seq=845 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=840
+LOG seq=846 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=841
+LOG seq=847 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=842
+LOG seq=848 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=843
+LOG seq=849 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=844
+LOG seq=850 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=845
+LOG seq=851 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=846
+LOG seq=852 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=847
+LOG seq=853 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=848
+LOG seq=854 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=849
+LOG seq=855 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=850
+LOG seq=856 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=851
+LOG seq=857 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=852
+LOG seq=858 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=853
+LOG seq=859 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=854
+LOG seq=860 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=855
+LOG seq=861 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=856
+LOG seq=862 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=857
+LOG seq=863 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=858
+LOG seq=864 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=859
+LOG seq=865 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=860
+LOG seq=866 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=861
+LOG seq=867 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=862
+LOG seq=868 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=863
+LOG seq=869 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=864
+LOG seq=870 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=865
+LOG seq=871 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=866
+LOG seq=872 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=867
+LOG seq=873 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=868
+LOG seq=874 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=869
+LOG seq=875 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=870
+LOG seq=876 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=871
+LOG seq=877 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=872
+LOG seq=878 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=873
+LOG seq=879 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=874
+LOG seq=880 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=875
+LOG seq=881 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=876
+LOG seq=882 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=877
+LOG seq=883 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=878
+LOG seq=884 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=879
+LOG seq=885 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=880
+LOG seq=886 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=881
+LOG seq=887 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=882
+LOG seq=888 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=883
+LOG seq=889 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=884
+LOG seq=890 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=885
+LOG seq=891 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=886
+LOG seq=892 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=887
+LOG seq=893 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=888
+LOG seq=894 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=889
+LOG seq=895 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=890
+LOG seq=896 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=891
+LOG seq=897 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=892
+LOG seq=898 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=893
+LOG seq=899 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=894
+LOG seq=900 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=895
+LOG seq=901 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=896
+LOG seq=902 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=897
+LOG seq=903 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=898
+LOG seq=904 t_s=222 type=TEST mode=AUTO az=994 el=398 raw=514,514,514,514 arg=899
+LOG seq=905 t_s=225 type=PERIODIC mode=AUTO az=994 el=398 raw=514,514,514,514 arg=0
+LOG seq=906 t_s=235 type=PERIODIC mode=AUTO az=994 el=398 raw=514,514,514,514 arg=0
+LOG seq=907 t_s=245 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=908 t_s=255 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=909 t_s=265 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=910 t_s=275 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=911 t_s=285 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=912 t_s=295 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=913 t_s=305 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=914 t_s=315 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=915 t_s=325 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=916 t_s=335 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=917 t_s=345 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=918 t_s=355 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=919 t_s=365 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=920 t_s=375 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=921 t_s=385 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=922 t_s=395 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=923 t_s=405 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=924 t_s=415 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=925 t_s=425 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=926 t_s=435 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=927 t_s=445 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=928 t_s=455 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=929 t_s=465 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=930 t_s=475 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=931 t_s=485 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=932 t_s=495 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=933 t_s=505 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=934 t_s=515 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=935 t_s=525 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=936 t_s=535 type=PERIODIC mode=AUTO az=1050 el=427 raw=514,514,514,514 arg=0
+LOG seq=937 t_s=545 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=938 t_s=555 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=939 t_s=565 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=940 t_s=575 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=941 t_s=585 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=942 t_s=595 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=943 t_s=605 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=944 t_s=615 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=945 t_s=625 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=946 t_s=635 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=947 t_s=645 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=948 t_s=655 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=949 t_s=665 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=950 t_s=675 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=951 t_s=685 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=952 t_s=695 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=953 t_s=705 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=954 t_s=715 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=955 t_s=725 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=956 t_s=735 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=957 t_s=745 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=958 t_s=755 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=959 t_s=765 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=960 t_s=775 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=961 t_s=785 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=962 t_s=795 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=963 t_s=805 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=964 t_s=815 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=965 t_s=825 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=966 t_s=835 type=PERIODIC mode=AUTO az=1099 el=457 raw=514,514,514,514 arg=0
+LOG seq=967 t_s=845 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=968 t_s=855 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=969 t_s=865 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=970 t_s=875 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=971 t_s=885 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=972 t_s=895 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=973 t_s=905 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=974 t_s=915 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=975 t_s=925 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=976 t_s=935 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=977 t_s=945 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=978 t_s=955 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=979 t_s=965 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=980 t_s=975 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=981 t_s=985 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=982 t_s=995 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=983 t_s=1005 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=984 t_s=1015 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=985 t_s=1025 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=986 t_s=1035 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=987 t_s=1045 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=988 t_s=1055 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=989 t_s=1065 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=990 t_s=1075 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=991 t_s=1085 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=992 t_s=1095 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=993 t_s=1105 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=994 t_s=1115 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=995 t_s=1125 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=996 t_s=1135 type=PERIODIC mode=AUTO az=1149 el=487 raw=514,514,514,514 arg=0
+LOG seq=997 t_s=1145 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=998 t_s=1155 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=999 t_s=1165 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1000 t_s=1175 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1001 t_s=1185 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1002 t_s=1195 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1003 t_s=1205 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1004 t_s=1215 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1005 t_s=1225 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1006 t_s=1235 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1007 t_s=1245 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1008 t_s=1255 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1009 t_s=1265 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1010 t_s=1275 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1011 t_s=1285 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1012 t_s=1295 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1013 t_s=1305 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1014 t_s=1315 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1015 t_s=1325 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1016 t_s=1335 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1017 t_s=1345 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1018 t_s=1355 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1019 t_s=1365 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1020 t_s=1375 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1021 t_s=1385 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1022 t_s=1395 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1023 t_s=1405 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1024 t_s=1415 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1025 t_s=1425 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1026 t_s=1435 type=PERIODIC mode=AUTO az=1199 el=517 raw=514,514,514,514 arg=0
+LOG seq=1027 t_s=1445 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1028 t_s=1455 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1029 t_s=1465 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1030 t_s=1475 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1031 t_s=1485 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1032 t_s=1495 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1033 t_s=1505 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1034 t_s=1515 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1035 t_s=1525 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1036 t_s=1535 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1037 t_s=1545 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1038 t_s=1555 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1039 t_s=1565 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1040 t_s=1575 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1041 t_s=1585 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1042 t_s=1595 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1043 t_s=1605 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1044 t_s=1615 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1045 t_s=1625 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1046 t_s=1635 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1047 t_s=1645 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1048 t_s=1655 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1049 t_s=1665 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1050 t_s=1675 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1051 t_s=1685 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1052 t_s=1695 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1053 t_s=1705 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1054 t_s=1715 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1055 t_s=1725 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1056 t_s=1735 type=PERIODIC mode=AUTO az=1249 el=547 raw=514,514,514,514 arg=0
+LOG seq=1057 t_s=1745 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1058 t_s=1755 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1059 t_s=1765 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1060 t_s=1775 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1061 t_s=1785 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1062 t_s=1795 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1063 t_s=1805 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1064 t_s=1815 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1065 t_s=1825 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1066 t_s=1835 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1067 t_s=1845 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1068 t_s=1855 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1069 t_s=1865 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1070 t_s=1875 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1071 t_s=1885 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1072 t_s=1895 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1073 t_s=1905 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1074 t_s=1915 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1075 t_s=1925 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1076 t_s=1935 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1077 t_s=1945 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1078 t_s=1955 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1079 t_s=1965 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1080 t_s=1975 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1081 t_s=1985 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1082 t_s=1995 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1083 t_s=2005 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1084 t_s=2015 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1085 t_s=2025 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1086 t_s=2035 type=PERIODIC mode=AUTO az=1299 el=577 raw=514,514,514,514 arg=0
+LOG seq=1087 t_s=2045 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1088 t_s=2055 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1089 t_s=2065 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1090 t_s=2075 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1091 t_s=2085 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1092 t_s=2095 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1093 t_s=2105 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1094 t_s=2115 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1095 t_s=2125 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1096 t_s=2135 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1097 t_s=2145 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1098 t_s=2155 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1099 t_s=2165 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1100 t_s=2175 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1101 t_s=2185 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1102 t_s=2195 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1103 t_s=2205 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1104 t_s=2215 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1105 t_s=2225 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1106 t_s=2235 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1107 t_s=2245 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1108 t_s=2255 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1109 t_s=2265 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1110 t_s=2275 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1111 t_s=2285 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1112 t_s=2295 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1113 t_s=2305 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1114 t_s=2315 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1115 t_s=2325 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1116 t_s=2335 type=PERIODIC mode=AUTO az=1349 el=607 raw=514,514,514,514 arg=0
+LOG seq=1117 t_s=2345 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1118 t_s=2355 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1119 t_s=2365 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1120 t_s=2375 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1121 t_s=2385 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1122 t_s=2395 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1123 t_s=2405 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1124 t_s=2415 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1125 t_s=2425 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1126 t_s=2435 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1127 t_s=2445 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1128 t_s=2455 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1129 t_s=2465 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1130 t_s=2475 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1131 t_s=2485 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1132 t_s=2495 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1133 t_s=2505 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1134 t_s=2515 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1135 t_s=2525 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1136 t_s=2535 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1137 t_s=2545 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1138 t_s=2555 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1139 t_s=2565 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1140 t_s=2575 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1141 t_s=2585 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1142 t_s=2595 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1143 t_s=2605 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1144 t_s=2615 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1145 t_s=2625 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1146 t_s=2635 type=PERIODIC mode=AUTO az=1399 el=637 raw=514,514,514,514 arg=0
+LOG seq=1147 t_s=2645 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1148 t_s=2655 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1149 t_s=2665 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1150 t_s=2675 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1151 t_s=2685 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1152 t_s=2695 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1153 t_s=2705 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1154 t_s=2715 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1155 t_s=2725 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1156 t_s=2735 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1157 t_s=2745 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1158 t_s=2755 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1159 t_s=2765 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1160 t_s=2775 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1161 t_s=2785 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1162 t_s=2795 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1163 t_s=2805 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1164 t_s=2815 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1165 t_s=2825 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1166 t_s=2835 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1167 t_s=2845 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1168 t_s=2855 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1169 t_s=2865 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1170 t_s=2875 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1171 t_s=2885 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1172 t_s=2895 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1173 t_s=2905 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1174 t_s=2915 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1175 t_s=2925 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1176 t_s=2935 type=PERIODIC mode=AUTO az=1449 el=667 raw=514,514,514,514 arg=0
+LOG seq=1177 t_s=2945 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1178 t_s=2955 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1179 t_s=2965 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1180 t_s=2975 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1181 t_s=2985 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1182 t_s=2995 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1183 t_s=3005 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1184 t_s=3015 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1185 t_s=3025 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1186 t_s=3035 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1187 t_s=3045 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1188 t_s=3055 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1189 t_s=3065 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1190 t_s=3075 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1191 t_s=3085 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1192 t_s=3095 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1193 t_s=3105 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1194 t_s=3115 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1195 t_s=3125 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1196 t_s=3135 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1197 t_s=3145 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1198 t_s=3155 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1199 t_s=3165 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1200 t_s=3175 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1201 t_s=3185 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1202 t_s=3195 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1203 t_s=3205 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1204 t_s=3215 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1205 t_s=3225 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1206 t_s=3235 type=PERIODIC mode=AUTO az=1499 el=697 raw=514,514,514,514 arg=0
+LOG seq=1207 t_s=3245 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1208 t_s=3255 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1209 t_s=3265 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1210 t_s=3275 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1211 t_s=3285 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1212 t_s=3295 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1213 t_s=3305 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1214 t_s=3315 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1215 t_s=3325 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1216 t_s=3335 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1217 t_s=3345 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1218 t_s=3355 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1219 t_s=3365 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1220 t_s=3375 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1221 t_s=3385 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1222 t_s=3395 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1223 t_s=3405 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1224 t_s=3415 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1225 t_s=3425 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1226 t_s=3435 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1227 t_s=3445 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1228 t_s=3455 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1229 t_s=3465 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1230 t_s=3475 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1231 t_s=3485 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1232 t_s=3495 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1233 t_s=3505 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1234 t_s=3515 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1235 t_s=3525 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1236 t_s=3535 type=PERIODIC mode=AUTO az=1549 el=727 raw=514,514,514,514 arg=0
+LOG seq=1237 t_s=3545 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1238 t_s=3555 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1239 t_s=3565 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1240 t_s=3575 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1241 t_s=3585 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1242 t_s=3595 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1243 t_s=3605 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1244 t_s=3615 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1245 t_s=3625 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1246 t_s=3635 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1247 t_s=3645 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1248 t_s=3655 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1249 t_s=3665 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1250 t_s=3675 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1251 t_s=3685 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1252 t_s=3695 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1253 t_s=3705 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1254 t_s=3715 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1255 t_s=3725 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1256 t_s=3735 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1257 t_s=3745 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1258 t_s=3755 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1259 t_s=3765 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1260 t_s=3775 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1261 t_s=3785 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1262 t_s=3795 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1263 t_s=3805 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1264 t_s=3815 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1265 t_s=3825 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1266 t_s=3835 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+LOG seq=1267 t_s=3845 type=PERIODIC mode=AUTO az=1599 el=757 raw=514,514,514,514 arg=0
+OK dump n=1012
+trace
+TRACE n=95 lost=0 boot_us=4234936583
+EVT t_us=228911763 name=cdone arg=0
+EVT t_us=231992535 name=rx arg=0
+EVT t_us=231992679 name=cstart arg=0
+EVT t_us=232001598 name=cdone arg=0
+EVT t_us=235017680 name=rx arg=0
+EVT t_us=235103771 name=cstart arg=0
+EVT t_us=235104991 name=cdone arg=0
+EVT t_us=238201829 name=rx arg=0
+EVT t_us=238201914 name=cstart arg=0
+EVT t_us=238202354 name=sun arg=1050
+EVT t_us=238205186 name=cdone arg=0
+EVT t_us=238248729 name=unlock arg=0
+EVT t_us=239297664 name=lock arg=0
+EVT t_us=536911834 name=rx arg=0
+EVT t_us=536911983 name=cstart arg=0
+EVT t_us=536912425 name=sun arg=1100
+EVT t_us=536915259 name=cdone arg=0
+EVT t_us=537092401 name=unlock arg=0
+EVT t_us=538092177 name=lock arg=0
+EVT t_us=836734785 name=rx arg=0
+EVT t_us=836734817 name=cstart arg=0
+EVT t_us=836735257 name=sun arg=1150
+EVT t_us=836738090 name=cdone arg=0
+EVT t_us=836786282 name=unlock arg=0
+EVT t_us=837786092 name=lock arg=0
+EVT t_us=1136199838 name=rx arg=0
+EVT t_us=1136199868 name=cstart arg=0
+EVT t_us=1136200310 name=sun arg=1200
+EVT t_us=1136203141 name=cdone arg=0
+EVT t_us=1136280020 name=unlock arg=0
+EVT t_us=1137279863 name=lock arg=0
+EVT t_us=1436056431 name=rx arg=0
+EVT t_us=1436073778 name=cstart arg=0
+EVT t_us=1436074227 name=sun arg=1250
+EVT t_us=1436077059 name=cdone arg=0
+EVT t_us=1436127824 name=unlock arg=0
+EVT t_us=1437123732 name=lock arg=0
+EVT t_us=1735421420 name=rx arg=0
+EVT t_us=1735421555 name=cstart arg=0
+EVT t_us=1735421998 name=sun arg=1300
+EVT t_us=1735424829 name=cdone arg=0
+EVT t_us=1735567623 name=unlock arg=0
+EVT t_us=1736567375 name=lock arg=0
+EVT t_us=2035511941 name=rx arg=0
+EVT t_us=2035561400 name=cstart arg=0
+EVT t_us=2035561852 name=sun arg=1350
+EVT t_us=2035564685 name=cdone arg=0
+EVT t_us=2035615151 name=unlock arg=0
+EVT t_us=2036611282 name=lock arg=0
+EVT t_us=2335687317 name=rx arg=0
+EVT t_us=2335687492 name=cstart arg=0
+EVT t_us=2335687933 name=sun arg=1400
+EVT t_us=2335690767 name=cdone arg=0
+EVT t_us=2335755066 name=unlock arg=0
+EVT t_us=2336754914 name=lock arg=0
+EVT t_us=2635853586 name=rx arg=0
+EVT t_us=2635853731 name=cstart arg=0
+EVT t_us=2635854173 name=sun arg=1450
+EVT t_us=2635857005 name=cdone arg=0
+EVT t_us=2636048902 name=unlock arg=0
+EVT t_us=2637048626 name=lock arg=0
+EVT t_us=2936011571 name=rx arg=0
+EVT t_us=2936042579 name=cstart arg=0
+EVT t_us=2936043032 name=sun arg=1500
+EVT t_us=2936045865 name=cdone arg=0
+EVT t_us=2936096485 name=unlock arg=0
+EVT t_us=2937092345 name=lock arg=0
+EVT t_us=3236044105 name=rx arg=0
+EVT t_us=3236044247 name=cstart arg=0
+EVT t_us=3236044688 name=sun arg=1550
+EVT t_us=3236047521 name=cdone arg=0
+EVT t_us=3236136179 name=unlock arg=0
+EVT t_us=3237136195 name=lock arg=0
+EVT t_us=3535792589 name=rx arg=0
+EVT t_us=3535792737 name=cstart arg=0
+EVT t_us=3535793180 name=sun arg=1600
+EVT t_us=3535796016 name=cdone arg=0
+EVT t_us=3535879984 name=unlock arg=0
+EVT t_us=3536879850 name=lock arg=0
+EVT t_us=3835622214 name=rx arg=0
+EVT t_us=3835622362 name=cstart arg=0
+EVT t_us=3835799341 name=cdone arg=0
+EVT t_us=3838921926 name=rx arg=0
+EVT t_us=3839023176 name=cstart arg=0
+EVT t_us=3839032073 name=cdone arg=0
+EVT t_us=3842147398 name=rx arg=0
+EVT t_us=3842147468 name=cstart arg=0
+EVT t_us=3842157076 name=cdone arg=0
+EVT t_us=3845239033 name=rx arg=0
+EVT t_us=3845239170 name=cstart arg=0
+EVT t_us=3845239521 name=dump0 arg=1012
+EVT t_us=3856642935 name=dump1 arg=0
+EVT t_us=3856644468 name=cdone arg=0
+EVT t_us=3856885295 name=rx arg=0
+EVT t_us=3856885440 name=cstart arg=0

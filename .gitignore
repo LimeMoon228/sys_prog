@@ -10,6 +10,7 @@ build/
 *.hex
 *.bin
 *.vcd
+!docs/captures/*.vcd
 .mxproject
 .settings/
 Debug/

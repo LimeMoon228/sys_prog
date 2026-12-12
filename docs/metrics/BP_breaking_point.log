@@ -1,0 +1,427 @@
+
+# 6.2.5 — пошук точки зламу. А: частота оновлення OLED повним кадром 2 -> 10 Гц. Б: період керування 50 -> 5 мс
+
+# при порційному OLED. Кожен крок 10 с, статистика після кожного.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+
+# --- А: OLED повним кадром ---
+cfg oled 500
+OK cfg oled=500
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=3003 avg_us=3003 max_us=3003
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=162 min_us=721 avg_us=736 max_us=759
+STAT name=imu n=86 min_us=1777 avg_us=1793 max_us=1818
+STAT name=oled n=21 min_us=102975 avg_us=102995 max_us=103040
+STAT name=led n=20 min_us=34 avg_us=34 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=38729 min_us=194 avg_us=263 max_us=103240
+STAT name=loop_exec n=38730 min_us=174 avg_us=243 max_us=103219
+STAT name=adc4 n=162 min_us=150 avg_us=150 max_us=151
+STAT name=mpu_read n=86 min_us=1722 avg_us=1722 max_us=1724
+STAT name=oled_frame n=21 min_us=100862 avg_us=100879 max_us=100896
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4551 max_us=7794
+JIT name=ctrl period_us=50000 n=161 min_us=-306 max_us=100239 out_of_tol=20 tol_us=2000 missed=39
+HIST name=ctrl over=39 n=12,90,39,0,0,0,0,0,1,19
+JIT name=imu period_us=100000 n=85 min_us=-97997 max_us=100098 out_of_tol=25 tol_us=2000 missed=1
+HIST name=imu over=1 n=6,40,9,5,0,0,0,0,24,1
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=101651 avg_us=101651 max_us=101651
+HIST name=lat_cli over=1 n=0,0,0,0,0,0,0,0,0,1
+LOAD last_pm=234 avg_pm=233 min_pm=232 max_pm=235 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=0
+cfg oled 300
+OK cfg oled=300
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=300 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=3017 avg_us=3017 max_us=3017
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=135 min_us=721 avg_us=739 max_us=759
+STAT name=imu n=101 min_us=1777 avg_us=1797 max_us=1807
+STAT name=oled n=33 min_us=102765 avg_us=102970 max_us=103010
+STAT name=led n=20 min_us=34 avg_us=34 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=31707 min_us=194 avg_us=316 max_us=103277
+STAT name=loop_exec n=31708 min_us=173 avg_us=296 max_us=103202
+STAT name=adc4 n=135 min_us=150 avg_us=150 max_us=151
+STAT name=mpu_read n=101 min_us=1721 avg_us=1722 max_us=1724
+STAT name=oled_frame n=33 min_us=100652 avg_us=100857 max_us=100895
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=105 avg_us=4560 max_us=7796
+JIT name=ctrl period_us=50000 n=134 min_us=-328 max_us=100283 out_of_tol=33 tol_us=2000 missed=64
+HIST name=ctrl over=64 n=18,41,42,0,0,0,0,0,2,31
+JIT name=imu period_us=100000 n=100 min_us=-35574 max_us=33075 out_of_tol=67 tol_us=2000 missed=0
+HIST name=imu over=0 n=2,27,4,0,0,0,0,67,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=117 avg_us=117 max_us=117
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=339 avg_pm=367 min_pm=339 max_pm=400 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=0
+cfg oled 200
+OK cfg oled=200
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=200 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=3019 avg_us=3019 max_us=3019
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=100 min_us=721 avg_us=746 max_us=762
+STAT name=imu n=100 min_us=1776 avg_us=1803 max_us=1809
+STAT name=oled n=50 min_us=102975 avg_us=102993 max_us=103011
+STAT name=led n=20 min_us=34 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=22854 min_us=197 avg_us=437 max_us=103228
+STAT name=loop_exec n=22855 min_us=176 avg_us=417 max_us=103208
+STAT name=adc4 n=100 min_us=150 avg_us=150 max_us=155
+STAT name=mpu_read n=100 min_us=1721 avg_us=1722 max_us=1724
+STAT name=oled_frame n=50 min_us=100862 avg_us=100880 max_us=100898
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4560 max_us=7796
+JIT name=ctrl period_us=50000 n=99 min_us=-327 max_us=100323 out_of_tol=49 tol_us=2000 missed=97
+HIST name=ctrl over=97 n=0,12,38,0,0,0,0,0,1,48
+JIT name=imu period_us=100000 n=99 min_us=-96016 max_us=93139 out_of_tol=99 tol_us=2000 missed=0
+HIST name=imu over=0 n=0,0,0,0,0,0,0,0,99,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=84757 avg_us=84757 max_us=84757
+HIST name=lat_cli over=0 n=0,0,0,0,0,0,0,0,1,0
+LOAD last_pm=540 avg_pm=540 min_pm=540 max_pm=545 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=0
+cfg oled 150
+OK cfg oled=150
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=150 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=2915 avg_us=2915 max_us=2915
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=67 min_us=721 avg_us=756 max_us=760
+STAT name=imu n=101 min_us=1777 avg_us=1802 max_us=1810
+STAT name=oled n=67 min_us=102868 avg_us=102942 max_us=103009
+STAT name=led n=20 min_us=33 avg_us=34 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=14574 min_us=196 avg_us=689 max_us=103274
+STAT name=loop_exec n=14575 min_us=175 avg_us=669 max_us=103196
+STAT name=adc4 n=67 min_us=150 avg_us=150 max_us=154
+STAT name=mpu_read n=101 min_us=1721 avg_us=1722 max_us=1726
+STAT name=oled_frame n=67 min_us=100755 avg_us=100829 max_us=100897
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4551 max_us=7794
+JIT name=ctrl period_us=50000 n=66 min_us=99848 max_us=100189 out_of_tol=66 tol_us=2000 missed=94
+HIST name=ctrl over=94 n=0,0,0,0,0,0,0,0,38,28
+JIT name=imu period_us=100000 n=100 min_us=-83142 max_us=50192 out_of_tol=100 tol_us=2000 missed=0
+HIST name=imu over=0 n=0,0,0,0,0,0,0,51,49,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=78 avg_us=78 max_us=78
+HIST name=lat_cli over=0 n=0,1,0,0,0,0,0,0,0,0
+LOAD last_pm=708 avg_pm=711 min_pm=708 max_pm=732 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=1
+cfg oled 120
+OK cfg oled=120
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=120 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=35 avg_us=1525 max_us=3016
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=85 min_us=721 avg_us=756 max_us=761
+STAT name=imu n=102 min_us=1778 avg_us=1801 max_us=1809
+STAT name=oled n=85 min_us=102980 avg_us=102995 max_us=103011
+STAT name=led n=21 min_us=34 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=5940 min_us=196 avg_us=1716 max_us=105070
+STAT name=loop_exec n=5941 min_us=175 avg_us=1696 max_us=105013
+STAT name=adc4 n=85 min_us=150 avg_us=150 max_us=151
+STAT name=mpu_read n=102 min_us=1721 avg_us=1722 max_us=1724
+STAT name=oled_frame n=85 min_us=100867 avg_us=100883 max_us=100898
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4542 max_us=7794
+JIT name=ctrl period_us=50000 n=84 min_us=66146 max_us=70860 out_of_tol=84 tol_us=2000 missed=84
+HIST name=ctrl over=84 n=0,0,0,0,0,0,0,0,84,0
+JIT name=imu period_us=100000 n=101 min_us=-85151 max_us=20117 out_of_tol=101 tol_us=2000 missed=0
+HIST name=imu over=0 n=0,0,0,0,0,16,35,33,17,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=99292 avg_us=99292 max_us=99292
+HIST name=lat_cli over=0 n=0,0,0,0,0,0,0,0,1,0
+LOAD last_pm=883 avg_pm=883 min_pm=882 max_pm=886 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg oled 100
+OK cfg oled=100
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=100 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=3016 avg_us=3016 max_us=3016
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=96 min_us=722 avg_us=756 max_us=758
+STAT name=imu n=96 min_us=1778 avg_us=1798 max_us=1804
+STAT name=oled n=96 min_us=102980 avg_us=102996 max_us=103017
+STAT name=led n=20 min_us=34 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=95 min_us=105728 avg_us=105755 max_us=105833
+STAT name=loop_exec n=96 min_us=105707 avg_us=105759 max_us=108678
+STAT name=adc4 n=96 min_us=150 avg_us=150 max_us=152
+STAT name=mpu_read n=96 min_us=1720 avg_us=1722 max_us=1728
+STAT name=oled_frame n=96 min_us=100867 avg_us=100883 max_us=100904
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4570 max_us=7796
+JIT name=ctrl period_us=50000 n=95 min_us=55679 max_us=55833 out_of_tol=95 tol_us=2000 missed=95
+HIST name=ctrl over=95 n=0,0,0,0,0,0,0,0,95,0
+JIT name=imu period_us=100000 n=95 min_us=5714 max_us=5833 out_of_tol=95 tol_us=2000 missed=0
+HIST name=imu over=0 n=0,0,0,0,0,95,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=76940 avg_us=76940 max_us=76940
+HIST name=lat_cli over=0 n=0,0,0,0,0,0,0,0,1,0
+LOAD last_pm=998 avg_pm=998 min_pm=998 max_pm=999 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg oled 500
+OK cfg oled=500
+
+# --- Б: порційний OLED, період керування ---
+cfg oledmode 1
+OK cfg oledmode=1
+cfg ctrl 50
+OK cfg ctrl=50
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=35 avg_us=1524 max_us=3014
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=203 min_us=721 avg_us=736 max_us=748
+STAT name=imu n=101 min_us=1776 avg_us=1789 max_us=1798
+STAT name=oled n=180 min_us=2098 avg_us=12108 max_us=13366
+STAT name=led n=21 min_us=35 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=37780 min_us=196 avg_us=267 max_us=15362
+STAT name=loop_exec n=37781 min_us=175 avg_us=247 max_us=15341
+STAT name=adc4 n=203 min_us=150 avg_us=150 max_us=152
+STAT name=mpu_read n=101 min_us=1721 avg_us=1721 max_us=1724
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=160 min_us=13325 avg_us=13330 max_us=13335
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4518 max_us=7794
+JIT name=ctrl period_us=50000 n=202 min_us=-11178 max_us=12956 out_of_tol=80 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=11,82,29,0,0,40,40,0,0,0
+JIT name=imu period_us=100000 n=100 min_us=-754 max_us=683 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=5,47,48,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=164 avg_us=164 max_us=164
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=250 avg_pm=250 min_pm=250 max_pm=253 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 20
+OK cfg ctrl=20
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=20 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=35 avg_us=1126 max_us=2217
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=505 min_us=721 avg_us=731 max_us=745
+STAT name=imu n=101 min_us=1776 avg_us=1792 max_us=1799
+STAT name=oled n=186 min_us=2098 avg_us=12110 max_us=13366
+STAT name=led n=20 min_us=34 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=36238 min_us=199 avg_us=277 max_us=16158
+STAT name=loop_exec n=36239 min_us=179 avg_us=258 max_us=16470
+STAT name=adc4 n=505 min_us=149 avg_us=150 max_us=155
+STAT name=mpu_read n=101 min_us=1721 avg_us=1722 max_us=1724
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=166 min_us=13253 avg_us=13286 max_us=13335
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4518 max_us=7796
+JIT name=ctrl period_us=20000 n=504 min_us=-12376 max_us=11920 out_of_tol=143 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=6,249,105,1,21,83,39,0,0,0
+JIT name=imu period_us=100000 n=100 min_us=-8752 max_us=6023 out_of_tol=40 tol_us=2000 missed=0
+HIST name=imu over=0 n=4,41,15,0,0,40,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=9983 avg_us=9983 max_us=9983
+HIST name=lat_cli over=0 n=0,0,0,0,0,1,0,0,0,0
+LOAD last_pm=271 avg_pm=278 min_pm=271 max_pm=285 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 15
+OK cfg ctrl=15
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=15 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=1 min_us=2916 avg_us=2916 max_us=2916
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=670 min_us=715 avg_us=727 max_us=744
+STAT name=imu n=101 min_us=1777 avg_us=1791 max_us=1801
+STAT name=oled n=183 min_us=2098 avg_us=12068 max_us=13369
+STAT name=led n=21 min_us=34 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=35882 min_us=195 avg_us=281 max_us=16090
+STAT name=loop_exec n=35883 min_us=175 avg_us=260 max_us=16070
+STAT name=adc4 n=670 min_us=149 avg_us=150 max_us=152
+STAT name=mpu_read n=101 min_us=1721 avg_us=1722 max_us=1728
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=162 min_us=13323 avg_us=13330 max_us=13338
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=103 avg_us=4528 max_us=7796
+JIT name=ctrl period_us=15000 n=669 min_us=-13056 max_us=14640 out_of_tol=41 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=123,311,176,18,14,14,13,0,0,0
+JIT name=imu period_us=100000 n=100 min_us=-4861 max_us=4805 out_of_tol=40 tol_us=2000 missed=0
+HIST name=imu over=0 n=5,36,19,0,40,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=4735 avg_us=4735 max_us=4735
+HIST name=lat_cli over=0 n=0,0,0,0,1,0,0,0,0,0
+LOAD last_pm=284 avg_pm=284 min_pm=283 max_pm=287 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 12
+OK cfg ctrl=12
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=12 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=35 avg_us=1432 max_us=2830
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=731 min_us=715 avg_us=728 max_us=743
+STAT name=imu n=92 min_us=1777 avg_us=1792 max_us=1799
+STAT name=oled n=165 min_us=2097 avg_us=12063 max_us=13369
+STAT name=led n=19 min_us=34 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=32048 min_us=196 avg_us=285 max_us=16094
+STAT name=loop_exec n=32049 min_us=176 avg_us=264 max_us=16073
+STAT name=adc4 n=731 min_us=149 avg_us=150 max_us=154
+STAT name=mpu_read n=92 min_us=1720 avg_us=1722 max_us=1724
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=146 min_us=13321 avg_us=13330 max_us=13339
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4509 max_us=7795
+JIT name=ctrl period_us=12000 n=730 min_us=-9463 max_us=10975 out_of_tol=154 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=178,309,76,13,136,9,9,0,0,0
+JIT name=imu period_us=100000 n=91 min_us=-6192 max_us=6082 out_of_tol=36 tol_us=2000 missed=0
+HIST name=imu over=0 n=2,15,38,0,0,36,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=6912 avg_us=6912 max_us=6912
+HIST name=lat_cli over=0 n=0,0,0,0,0,1,0,0,0,0
+LOAD last_pm=294 avg_pm=294 min_pm=294 max_pm=297 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 10
+OK cfg ctrl=10
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=10 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=35 avg_us=1525 max_us=3015
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=829 min_us=716 avg_us=728 max_us=748
+STAT name=imu n=90 min_us=1783 avg_us=1792 max_us=1804
+STAT name=oled n=162 min_us=2097 avg_us=12109 max_us=13365
+STAT name=led n=18 min_us=34 avg_us=35 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=31142 min_us=200 avg_us=288 max_us=16166
+STAT name=loop_exec n=31143 min_us=180 avg_us=268 max_us=17266
+STAT name=adc4 n=829 min_us=150 avg_us=150 max_us=154
+STAT name=mpu_read n=90 min_us=1720 avg_us=1722 max_us=1724
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=144 min_us=13325 avg_us=13330 max_us=13335
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=104 avg_us=4509 max_us=7794
+JIT name=ctrl period_us=10000 n=828 min_us=-6649 max_us=11793 out_of_tol=145 tol_us=2000 missed=1
+HIST name=ctrl over=1 n=203,391,75,14,108,36,1,0,0,0
+JIT name=imu period_us=100000 n=89 min_us=-8402 max_us=5922 out_of_tol=35 tol_us=2000 missed=0
+HIST name=imu over=0 n=4,31,19,0,25,10,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=3723 avg_us=3723 max_us=3723
+HIST name=lat_cli over=0 n=0,0,0,0,1,0,0,0,0,0
+LOAD last_pm=303 avg_pm=308 min_pm=302 max_pm=316 windows=8
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 5
+OK cfg ctrl=5
+stats reset
+OK stats reset
+stats
+STATS build=bf7e7781 git=local ctrl_ms=5 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=34 avg_us=1083 max_us=2917
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=1363 min_us=715 avg_us=728 max_us=750
+STAT name=imu n=80 min_us=1777 avg_us=1792 max_us=1799
+STAT name=oled n=146 min_us=2097 avg_us=12049 max_us=13381
+STAT name=led n=17 min_us=35 avg_us=35 max_us=37
+STAT name=log n=1 min_us=5419 avg_us=5419 max_us=5419
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=25628 min_us=195 avg_us=314 max_us=16102
+STAT name=loop_exec n=25629 min_us=175 avg_us=294 max_us=16081
+STAT name=adc4 n=1363 min_us=150 avg_us=150 max_us=154
+STAT name=mpu_read n=80 min_us=1721 avg_us=1722 max_us=1724
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=129 min_us=13325 avg_us=13331 max_us=13350
+STAT name=sd_write n=1 min_us=5324 avg_us=5324 max_us=5324
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=19 min_us=103 avg_us=4597 max_us=7706
+JIT name=ctrl period_us=5000 n=1362 min_us=-3461 max_us=12996 out_of_tol=130 tol_us=2000 missed=152
+HIST name=ctrl over=152 n=1,955,275,1,2,104,24,0,0,0
+JIT name=imu period_us=100000 n=79 min_us=-6632 max_us=6714 out_of_tol=31 tol_us=2000 missed=0
+HIST name=imu over=0 n=0,33,15,0,0,31,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=4909 avg_us=4909 max_us=4909
+HIST name=lat_cli over=0 n=0,0,0,0,1,0,0,0,0,0
+LOAD last_pm=359 avg_pm=360 min_pm=359 max_pm=364 windows=8
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=832 stack_region=6936 heap_used=0 us_wraps=1
+cfg ctrl 50
+OK cfg ctrl=50
+cfg oledmode 0
+OK cfg oledmode=0

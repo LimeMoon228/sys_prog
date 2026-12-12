@@ -1,0 +1,56 @@
+
+# S1b — той самий простій, але кадр OLED передається по сторінці (128 Б) за прохід циклу: обхід без ОС (машина станів).
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1205 el=446
+cfg oledmode 1
+OK cfg oledmode=1
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- вимірювання 60 с ---
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=4 min_us=35 avg_us=1254 max_us=2827
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=987 min_us=728 avg_us=743 max_us=753
+STAT name=imu n=493 min_us=1777 avg_us=1790 max_us=1804
+STAT name=oled n=891 min_us=2097 avg_us=12107 max_us=13368
+STAT name=led n=98 min_us=29 avg_us=34 max_us=36
+STAT name=log n=1 min_us=5419 avg_us=5419 max_us=5419
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=184578 min_us=189 avg_us=267 max_us=15362
+STAT name=loop_exec n=184579 min_us=169 avg_us=247 max_us=15341
+STAT name=adc4 n=987 min_us=149 avg_us=150 max_us=155
+STAT name=mpu_read n=493 min_us=1720 avg_us=1722 max_us=1726
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=792 min_us=13284 avg_us=13328 max_us=13339
+STAT name=sd_write n=1 min_us=5324 avg_us=5324 max_us=5324
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=21 min_us=104 avg_us=4241 max_us=7794
+JIT name=ctrl period_us=50000 n=986 min_us=-13344 max_us=9795 out_of_tol=395 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=81,360,149,1,1,393,1,0,0,0
+JIT name=imu period_us=100000 n=492 min_us=-1838 max_us=5405 out_of_tol=12 tol_us=2000 missed=0
+HIST name=imu over=0 n=24,184,261,11,11,1,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=35 avg_us=62 max_us=90
+HIST name=lat_cli over=0 n=0,2,0,0,0,0,0,0,0,0
+LOAD last_pm=250 avg_pm=250 min_pm=250 max_pm=253 windows=49
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=824 stack_region=6936 heap_used=0 us_wraps=1
+trace
+TRACE n=7 lost=0 boot_us=4234936583
+EVT t_us=12658179 name=cdone arg=0
+EVT t_us=60030886 name=wrap arg=1
+EVT t_us=60394346 name=rx arg=0
+EVT t_us=60394436 name=cstart arg=0
+EVT t_us=60562417 name=cdone arg=0
+EVT t_us=62260253 name=rx arg=0
+EVT t_us=62266132 name=cstart arg=0
+mem
+MEM stack_used=824 stack_region=6936 heap_used=0 us_wraps=1
+cfg oledmode 0
+OK cfg oledmode=0

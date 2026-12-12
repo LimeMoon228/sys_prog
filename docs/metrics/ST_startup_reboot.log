@@ -1,0 +1,64 @@
+
+# 6.2.7 — старт і перезапуск: часи першого виміру кожного датчика (trace одразу після старту), калібрування з CRC
+
+# переживає перезапуск, FR-07: cal dark (сонце вимкнене), cal bright (панель на сонці), cal save, reboot.
+trace
+TRACE n=9 lost=0 boot_us=4234936583
+EVT t_us=0 name=boot arg=2
+EVT t_us=17581 name=adc1 arg=0
+EVT t_us=51155 name=oled1 arg=0
+EVT t_us=58203 name=imu1 arg=0
+EVT t_us=117798 name=sd1 arg=0
+EVT t_us=313274 name=oled1 arg=0
+EVT t_us=318318 name=lock arg=0
+EVT t_us=4325556 name=rx arg=0
+EVT t_us=4325639 name=cstart arg=0
+sun 120 45 0
+OK sun az=120 el=45 pm=0
+cal dark
+OK cal dark raw=4095,4095,4095,4095 valid=no
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1205 el=445
+cal bright
+OK cal bright raw=3096,3063,3127,3096 valid=yes
+cal save
+OK cal save lba=16382 version=3
+cfg
+CFG deadband=30 rate=60 gain=40 logp=60 night=100 confirm=10 ctrl=50 oled=500 oledmode=0 cal=yes loaded=no
+reboot
+OK reboot
+
+hello from STM32 (heliostat LR3, super loop)
+BOOT fw=lr3 build=bf7e7781 git=local sysclk_hz=48000000 boot_ms=6
+ST begin fw=lr3 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal OK lba=16382 loaded=yes crc=OK calibrated=yes
+ST log OK base_lba=16318 sectors=64 head=4 count=4 bus=OK
+ST end result=PASS fail=0 warn=0
+Type 'help' for commands
+EV lock az=900 el=900
+trace
+TRACE n=9 lost=0 boot_us=4234936584
+EVT t_us=0 name=boot arg=2
+EVT t_us=17555 name=adc1 arg=0
+EVT t_us=51128 name=oled1 arg=0
+EVT t_us=58173 name=imu1 arg=0
+EVT t_us=119151 name=sd1 arg=0
+EVT t_us=562794 name=oled1 arg=0
+EVT t_us=602501 name=lock arg=0
+EVT t_us=6216588 name=rx arg=0
+EVT t_us=6216634 name=cstart arg=0
+cfg
+CFG deadband=30 rate=60 gain=40 logp=60 night=100 confirm=10 ctrl=50 oled=500 oledmode=0 cal=yes loaded=yes
+status
+STATUS mode=AUTO night=0 lock=1 tilt=0 az=900 el=900 e_az=0 e_el=0 sum=8000 cal=yes oled=OK mpu=OK sd=OK log=5 sun=off tlm=0

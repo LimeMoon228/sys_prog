@@ -81,11 +81,17 @@ static void app_hw_bind(void)
   app_hw.servo_el = &plat_servo_el;
   app_hw.ldr_adc = &plat_ldr_adc;
   app_hw.led = &plat_led;
-  app_hw.dbg_adc = &plat_dbg_adc;
+  app_hw.probe[PROBE_CTRL] = &plat_prb_ctrl;
+  app_hw.probe[PROBE_REACT] = &plat_prb_react;
+  app_hw.probe[PROBE_LONG] = &plat_prb_long;
   app_hw.button = &plat_button;
+  app_hw.stim = &plat_stim;
+  app_hw.sys = &plat_sys;
   app_hw.sysclk_hz = HAL_RCC_GetSysClockFreq();
   app_hw.hal_version = HAL_GetHalVersion();
   app_hw.adc_calibrated = platform_adc_calibrated();
+  app_hw.build_id = FW_BUILD;   /* хеш вихідних файлів, задає Makefile */
+  app_hw.git_id = FW_GIT;
 }
 
 /* USER CODE END 0 */
@@ -98,7 +104,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  platform_stack_paint();   /* до першого виклику функцій: вільна RAM — шаблон для виміру глибини стека */
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -458,23 +464,39 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, Led_Pin|DBG_ADC_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOA, Led_Pin|PRB_CTRL_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOC, PRB_REACT_Pin|PRB_LONG_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(SD_CS_GPIO_Port, SD_CS_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : User_Button_Pin */
   GPIO_InitStruct.Pin = User_Button_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(User_Button_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : Led_Pin DBG_ADC_Pin */
-  GPIO_InitStruct.Pin = Led_Pin|DBG_ADC_Pin;
+  /*Configure GPIO pins : Led_Pin PRB_CTRL_Pin */
+  GPIO_InitStruct.Pin = Led_Pin|PRB_CTRL_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : STIM_BTN_Pin */
+  GPIO_InitStruct.Pin = STIM_BTN_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(STIM_BTN_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : PRB_REACT_Pin PRB_LONG_Pin */
+  GPIO_InitStruct.Pin = PRB_REACT_Pin|PRB_LONG_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /*Configure GPIO pin : SD_CS_Pin */
   GPIO_InitStruct.Pin = SD_CS_Pin;
@@ -505,7 +527,7 @@ void Error_Handler(void)
   /* User can add his own implementation to report the HAL error return state */
   /* Без printf: stdio з newlib коштує ~4 КБ флешу. До ініціалізації USART2 виклик просто поверне HAL_ERROR */
   static const char msg[] = "Error_Handler(): HAL init failed\r\n";
-  (void)HAL_UART_Transmit(&huart2, (const uint8_t *)msg, sizeof(msg) - 1u, 100u);
+  plat_console.write(plat_console.ctx, msg, sizeof(msg) - 1u);
   __disable_irq();
   while (1)
   {

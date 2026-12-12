@@ -125,3 +125,25 @@ bus_status_t ssd1306_flush(ssd1306_t *dev)
   }
   return st;
 }
+
+bus_status_t ssd1306_flush_page(ssd1306_t *dev, uint8_t page)
+{
+  uint8_t window[] = { 0x21, 0x00, 0x7F, 0x22, 0x00, 0x00 };  /* колонки 0..127, одна сторінка */
+  uint8_t frame[1 + SSD1306_WIDTH];
+  bus_status_t st;
+
+  if (page >= SSD1306_PAGES)
+  {
+    return BUS_ERROR;
+  }
+  window[4] = page;
+  window[5] = page;
+  st = send_cmds(dev, window, (uint8_t)sizeof(window));
+  if (st == BUS_OK)
+  {
+    frame[0] = SSD1306_CTRL_DATA;
+    memcpy(&frame[1], &dev->fb[page * SSD1306_WIDTH], SSD1306_WIDTH);
+    st = dev->bus->write(dev->bus->ctx, dev->addr, frame, sizeof(frame));
+  }
+  return st;
+}

@@ -1,0 +1,54 @@
+
+# S1 — простій: увімкнено, подій немає, працюють лише періодичні задачі. Сонце (модель) нерухоме, панель у LOCK.
+
+# Умови: AUTO, OLED 2 Гц повним кадром (oledmode 0), tlm 0, журнал раз на 60 с, без команд і кнопки. Тривалість 60 с.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- вимірювання 60 с ---
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=4 min_us=35 avg_us=1478 max_us=3015
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=827 min_us=721 avg_us=736 max_us=761
+STAT name=imu n=516 min_us=1777 avg_us=1795 max_us=1815
+STAT name=oled n=103 min_us=102740 avg_us=102978 max_us=103010
+STAT name=led n=103 min_us=29 avg_us=34 max_us=36
+STAT name=log n=1 min_us=5417 avg_us=5417 max_us=5417
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=197382 min_us=191 avg_us=261 max_us=108601
+STAT name=loop_exec n=197383 min_us=170 avg_us=241 max_us=108581
+STAT name=adc4 n=827 min_us=150 avg_us=150 max_us=155
+STAT name=mpu_read n=516 min_us=1721 avg_us=1722 max_us=1727
+STAT name=oled_frame n=103 min_us=100628 avg_us=100865 max_us=100897
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=1 min_us=5322 avg_us=5322 max_us=5322
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=21 min_us=103 avg_us=4283 max_us=7793
+JIT name=ctrl period_us=50000 n=826 min_us=-1878 max_us=105478 out_of_tol=103 tol_us=2000 missed=200
+HIST name=ctrl over=200 n=53,424,244,2,0,0,0,0,6,97
+JIT name=imu period_us=100000 n=515 min_us=-98002 max_us=103355 out_of_tol=205 tol_us=2000 missed=1
+HIST name=imu over=1 n=23,201,86,0,0,0,0,0,204,1
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=82 avg_us=105 max_us=129
+HIST name=lat_cli over=0 n=0,1,1,0,0,0,0,0,0,0
+LOAD last_pm=235 avg_pm=235 min_pm=235 max_pm=239 windows=51
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=1
+trace
+TRACE n=7 lost=0 boot_us=4234936583
+EVT t_us=10460498 name=cdone arg=0
+EVT t_us=60030794 name=wrap arg=1
+EVT t_us=60446343 name=rx arg=0
+EVT t_us=60446425 name=cstart arg=0
+EVT t_us=60616640 name=cdone arg=0
+EVT t_us=62345117 name=rx arg=0
+EVT t_us=62345236 name=cstart arg=0
+mem
+MEM stack_used=808 stack_region=6936 heap_used=0 us_wraps=1

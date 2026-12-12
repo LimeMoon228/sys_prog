@@ -55,8 +55,8 @@ ENTRY(Reset_Handler)
 /* Highest address of the user mode stack */
 _estack = ORIGIN(RAM) + LENGTH(RAM);    /* end of RAM */
 /* Generate a link error if heap and stack don't fit into RAM */
-_Min_Heap_Size = 0x200;      /* required amount of heap  */
-_Min_Stack_Size = 0x400; /* required amount of stack */
+_Min_Heap_Size = 0x0;        /* heap не використовується (ЛР3: malloc не лінкується, _sbrk рахує 0 Б) */
+_Min_Stack_Size = 0x600; /* статична оцінка стека 1180 Б (make mem-report) + запас; було 0x400 */
 
 /* Specify the memory areas */
 MEMORY

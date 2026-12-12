@@ -42,7 +42,7 @@ extern "C" {
 /* #define HAL_EXTI_MODULE_ENABLED     кнопка обслуговується через HAL_GPIO_EXTI_IRQHandler */
 /* #define HAL_FDCAN_MODULE_ENABLED */
 #define HAL_FLASH_MODULE_ENABLED    /* затримка flash при перемиканні на 48 МГц */
-#define HAL_GPIO_MODULE_ENABLED     /* LED, кнопка, /CS флеш, DBG_ADC */
+#define HAL_GPIO_MODULE_ENABLED     /* LED, кнопка, /CS картки, службові піни PRB_*, генератор STIM_BTN */
 /* #define HAL_HCD_MODULE_ENABLED */
 #define HAL_I2C_MODULE_ENABLED      /* SSD1306, MPU-6050: ініціалізація I2C1; передачі — на регістрах (Platform/platform_bus.c) */
 /* #define HAL_I2S_MODULE_ENABLED */

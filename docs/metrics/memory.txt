@@ -1,0 +1,78 @@
+== make build: --print-memory-usage (збірка bf7e7781 local)
+Memory region         Used Size  Region Size  %age Used
+             RAM:        6888 B        12 KB     56.05%
+           FLASH:       32228 B        32 KB     98.35%
+
+== arm-none-eabi-size
+   text	   data	    bss	    dec	    hex	filename
+  32104	    124	   6772	  39000	   9858	build/firmware.elf
+
+== arm-none-eabi-size -A
+build/firmware.elf  :
+section               size        addr
+.isr_vector            192   134217728
+.text                27484   134217920
+.rodata               4428   134245404
+.init_array              4   134249832
+.fini_array              4   134249836
+.data                  116   536870912
+.bss                  5236   536871028
+._user_heap_stack     1536   536876264
+.ARM.attributes         40           0
+.comment                51           0
+.debug_info         173377           0
+.debug_abbrev        16317           0
+== найбільші символи flash (текст/константи)
+134246264 00000295 r font5x7
+134224380 00000300 t USER_SPI_ioctl.part.0
+134223920 00000320 t sd_init
+134222152 00000360 t HAL_GPIO_Init
+134226232 00000388 t log_write_rec
+134224720 00000432 t xmit_datablock
+134239392 00000460 T __divsi3
+134225388 00000564 t HAL_ADC_ConfigChannel.constprop.0
+134222984 00000612 t xchg_spi
+134229608 00000672 t task_imu
+134233060 00000948 t task_oled
+134228168 00001440 t task_ctrl
+134230924 00002056 t selftest_run
+134234028 00004016 t task_cli
+134239864 00005432 T main
+== змінні в RAM (.bss/.data)
+536871032 00000024 b object.0
+536871252 00000064 b btn_fifo
+536871384 00000064 b eol_t
+536871318 00000064 b rx_buf
+536871672 00000076 b app_hw
+536871060 00000076 b htim3
+536871584 00000084 b hi2c1
+536870932 00000096 d impure_data
+536871136 00000100 b hadc1
+536871480 00000100 b hspi1
+536871752 00000148 b huart2
+536871900 00004364 b g_app
+
+Найбільші кадри стека (static, Б):
+    272  task_cli
+    200  task_oled
+    184  app_printf
+    144  main
+    128  selftest_run
+     88  mpu6050_read
+     72  task_ctrl
+     72  send_cmds
+     64  fmt_vsnprintf
+     64  task_tlm
+     56  put_num
+     56  task_imu
+     48  first_seq
+     48  HAL_GPIO_Init
+     48  xchg_spi
+
+Найглибший ланцюжок від main: 1016 Б
+  main(144) -> task_cli(272) -> selftest_run(128) -> check_servo(40) -> app_printf(184) -> app_blk_add(16) -> app_us(8) -> sd_sector_count(16) -> USER_SPI_ioctl(32) -> send_cmd(16) -> spiselect(16) -> wait_ready(16) -> xchg_spi(48) -> SPI_EndRxTxTransaction(40) -> SPI_WaitFifoStateUntilTimeout(40)
+Переривання SysTick_Handler: 0 Б + 32 Б апаратний кадр  [SysTick_Handler]
+Переривання TIM16_IRQHandler: 24 Б + 32 Б апаратний кадр  [TIM16_IRQHandler -> stim_gap]
+Переривання TIM14_IRQHandler/EXTI4_15_IRQHandler/USART2_IRQHandler: 44 Б + 32 Б апаратний кадр  [EXTI4_15_IRQHandler -> button_isr -> time_micros]
+
+Статична оцінка: main 1016 + переривання 164 = 1180 Б

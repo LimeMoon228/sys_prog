@@ -1,7 +1,9 @@
-/* Консоль: кожна команда відтворює конкретну транзакцію для запису логічним аналізатором (ЛР2, п. 4.3). */
+/* Консоль (PRD FR-09) і команди вимірювань ЛР3. Рядок виконується повністю в задачі cli головного циклу. */
 
 #include "app_internal.h"
 #include <string.h>
+
+#define CLI_MAX_TOKENS 5u
 
 /* Ціле число зі знаком «-» або без; уся решта рядка — цифри. Без strtol/strtok: ті тягнуть malloc */
 static bool parse_long(const char *s, long *out)
@@ -39,217 +41,565 @@ static bool parse_long(const char *s, long *out)
   return true;
 }
 
+static bool arg_in(const char *s, long lo, long hi, long *out)
+{
+  return parse_long(s, out) && *out >= lo && *out <= hi;
+}
+
 static bool is_space(char c)
 {
   return c == ' ' || c == '\t';
 }
 
-/* Наступне слово рядка (рядок модифікується); NULL — слів більше немає */
-static char *next_token(char **cursor)
+static uint8_t tokenize(char *s, char *tok[CLI_MAX_TOKENS])
 {
-  char *s = *cursor;
-  char *start;
-
-  while (is_space(*s))
+  uint8_t n = 0;
+  memset(tok, 0, CLI_MAX_TOKENS * sizeof(tok[0]));
+  while (*s != '\0' && n < CLI_MAX_TOKENS)
   {
-    s++;
+    while (is_space(*s))
+    {
+      s++;
+    }
+    if (*s == '\0')
+    {
+      break;
+    }
+    tok[n++] = s;
+    while (*s != '\0' && !is_space(*s))
+    {
+      s++;
+    }
+    if (*s != '\0')
+    {
+      *s++ = '\0';
+    }
   }
-  if (*s == '\0')
-  {
-    *cursor = s;
-    return NULL;
-  }
-  start = s;
-  while (*s != '\0' && !is_space(*s))
-  {
-    s++;
-  }
-  if (*s != '\0')
-  {
-    *s++ = '\0';
-  }
-  *cursor = s;
-  return start;
+  return n;
 }
 
-static void print_hex(const char *label, const uint8_t *data, size_t len)
+static bool eq(const char *a, const char *b)
 {
-  app_printf("%s=", label);
-  for (size_t i = 0; i < len; i++)
-  {
-    app_printf("%02X", data[i]);
-  }
+  return a != NULL && strcmp(a, b) == 0;
+}
+
+/* FR-09: неправильна команда або аргумент -> «ERR <команда> ...», стан не змінюється */
+static void err(const char *cmd)
+{
+  app_printf("ERR %s args\r\n", cmd);
 }
 
 static void cmd_help(void)
 {
-  app_printf("commands: help | selftest | i2c | nack | sd | pwm <us> | angle <deg> | adc [n] | "
-             "oled | tlm on|off | status\r\n");
+  app_printf("cmds: status mode goto tlm cal cfg log reboot selftest stats trace mem stim sun\r\n");
 }
 
-/* I2C: звернення до кожного пристрою, читання ID, багатобайтове читання */
-static void cmd_i2c(app_ctx_t *ctx)
+static void cmd_status(app_ctx_t *c)
 {
-  const i2c_bus_t *bus = ctx->hw->i2c;
-  uint8_t id = 0;
-  uint8_t burst[MPU6050_BURST_LEN];
-  bus_status_t oled = bus->probe(bus->ctx, SSD1306_ADDR);
-  mpu6050_status_t st = mpu6050_read_id(&ctx->mpu, &id);
+  const ctl_t *k = &c->ctl;
+  app_printf("STATUS mode=%s night=%u lock=%u tilt=%u az=%u el=%u e_az=%ld e_el=%ld sum=%lu cal=%s "
+             "oled=%s mpu=%s sd=%s log=%lu sun=%s tlm=%u\r\n",
+             ctl_mode_name(k->mode), k->night, k->locked, c->tilt, k->pos[AX_AZ], k->pos[AX_EL],
+             (long)k->err.e_az_pm, (long)k->err.e_el_pm, (unsigned long)k->err.sum,
+             cfg_cal_valid(&c->cfg) ? "yes" : "no", c->oled_ok ? "OK" : "FAIL", c->mpu_ok ? "OK" : "FAIL",
+             c->sd_ok ? "OK" : "FAIL", (unsigned long)c->log.head, c->sun.on ? "on" : "off", c->tlm_hz);
+}
 
-  app_printf("CAP i2c oled_addr=0x%02X oled=%s mpu_addr=0x%02X who_am_i=0x%02X mpu=%s",
-             SSD1306_ADDR, bus_status_str(oled), MPU6050_ADDR_AD0_LOW, id, bus_status_str(ctx->mpu.last_bus));
-  if (st == MPU6050_OK && mpu6050_read_burst(&ctx->mpu, burst) == MPU6050_OK)
+static void cmd_mode(app_ctx_t *c, const char *arg)
+{
+  static const char *const names[] = { "auto", "hold", "park" };
+  for (uint8_t i = 0; i < 3u; i++)
   {
-    mpu6050_raw_t raw;
-    mpu6050_data_t data;
-    mpu6050_parse_burst(burst, &raw);
-    mpu6050_convert(&raw, &data);
-    app_printf(" ");
-    print_hex("burst", burst, sizeof(burst));
-    app_printf(" ax_mg=%ld ay_mg=%ld az_mg=%ld temp_cdeg=%ld", (long)data.ax_mg, (long)data.ay_mg,
-               (long)data.az_mg, (long)data.temp_cdeg);
+    if (eq(arg, names[i]))
+    {
+      if (c->ctl.mode == MODE_ERROR)
+      {
+        err("mode");
+        return;
+      }
+      app_set_mode(c, (ctl_mode_t)i, 2u);
+      return;
+    }
+  }
+  err("mode");
+}
+
+static void cmd_goto(app_ctx_t *c, char *tok[])
+{
+  long az;
+  long el;
+  if (!arg_in(tok[1], 0, 180, &az) || !arg_in(tok[2], 0, 90, &el))
+  {
+    err("goto");
+    return;
+  }
+  if (!ctl_goto(&c->ctl, (uint16_t)(az * 10), (uint16_t)(el * 10)))
+  {
+    err("goto");   /* лише в HOLD */
+    return;
+  }
+  app_printf("OK goto az=%ld el=%ld\r\n", az, el);
+}
+
+/* FR-07: середнє з 32 вибірок кожного каналу (з тим самим джерелом, що й регулятор) */
+static bool sample32(app_ctx_t *c, uint16_t avg[QUAD_COUNT])
+{
+  uint32_t acc[QUAD_COUNT] = { 0 };
+  uint16_t raw[QUAD_COUNT];
+
+  for (uint8_t n = 0; n < 32u; n++)
+  {
+    if (app_read_ldr(c, c->raw) != BUS_OK)
+    {
+      return false;
+    }
+    if (c->sun.on)
+    {
+      sunsim_raw(&c->sun, c->ctl.pos[AX_AZ], c->ctl.pos[AX_EL], (uint16_t)c->ldr.full_scale, raw);
+    }
+    else
+    {
+      memcpy(raw, c->raw, sizeof(raw));
+    }
+    for (uint8_t i = 0; i < QUAD_COUNT; i++)
+    {
+      acc[i] += raw[i];
+    }
+  }
+  for (uint8_t i = 0; i < QUAD_COUNT; i++)
+  {
+    avg[i] = (uint16_t)(acc[i] / 32u);
+  }
+  return true;
+}
+
+static void cmd_cal(app_ctx_t *c, char *tok[])
+{
+  uint16_t avg[QUAD_COUNT];
+  long ax;
+  long mn;
+  long mx;
+
+  if (eq(tok[1], "dark") || eq(tok[1], "bright"))
+  {
+    bool dark = eq(tok[1], "dark");
+    if (!sample32(c, avg))
+    {
+      err("cal");
+      return;
+    }
+    memcpy(dark ? c->cfg.ldr_dark : c->cfg.ldr_bright, avg, sizeof(avg));
+    c->cfg.cal_flags |= dark ? CFG_CAL_DARK : CFG_CAL_BRIGHT;
+    app_log_event(c, LOG_CAL, dark ? 1u : 2u);
+    app_printf("OK cal %s raw=%u,%u,%u,%u valid=%s\r\n", tok[1], avg[0], avg[1], avg[2], avg[3],
+               cfg_cal_valid(&c->cfg) ? "yes" : "no");
+    return;
+  }
+  if (eq(tok[1], "save"))
+  {
+    bus_status_t st = app_cfg_save(c);
+    app_log_event(c, LOG_CAL, 3u);
+    if (st != BUS_OK)
+    {
+      err("cal");
+      return;
+    }
+    app_printf("OK cal save lba=%lu version=%u\r\n", (unsigned long)app_cfg_lba(c), CFG_VERSION);
+    return;
+  }
+  if (eq(tok[1], "servo") && (eq(tok[2], "az") || eq(tok[2], "el")) && arg_in(tok[3], 400, 2600, &mn) &&
+      arg_in(tok[4], 400, 2600, &mx) && mn < mx)
+  {
+    ax = eq(tok[2], "az") ? 0 : 1;
+    c->cfg.servo_min_us[ax] = (uint16_t)mn;
+    c->cfg.servo_max_us[ax] = (uint16_t)mx;
+    app_apply_servo_limits(c);
+    app_log_event(c, LOG_CAL, (uint16_t)(4 + ax));
+    app_printf("OK cal servo %s min_us=%ld max_us=%ld\r\n", tok[2], mn, mx);
+    return;
+  }
+  err("cal");
+}
+
+typedef struct {
+  const char *name;
+  uint16_t lo;
+  uint16_t hi;
+  size_t off;
+  bool u8;
+} cfg_param_t;
+
+static const cfg_param_t params[] = {
+  { "deadband", 1, 500, offsetof(cfg_t, deadband_pm), false },
+  { "rate", 1, 360, offsetof(cfg_t, rate_dps), false },
+  { "gain", 1, 2000, offsetof(cfg_t, gain), false },
+  { "logp", 10, 3600, offsetof(cfg_t, log_period_s), false },
+  { "night", 1, 900, offsetof(cfg_t, night_pm), false },
+  { "confirm", 1, 3600, offsetof(cfg_t, confirm_s), false },
+  { "ctrl", 5, 1000, offsetof(cfg_t, ctrl_ms), false },
+  { "oled", 100, 10000, offsetof(cfg_t, oled_ms), false },
+  { "oledmode", 0, 1, offsetof(cfg_t, oled_chunked), true },
+};
+
+static uint16_t param_get(const cfg_t *cfg, const cfg_param_t *p)
+{
+  const uint8_t *base = (const uint8_t *)cfg + p->off;
+  return p->u8 ? *base : *(const uint16_t *)(const void *)base;
+}
+
+static void cmd_cfg(app_ctx_t *c, char *tok[])
+{
+  long v;
+
+  if (tok[1] == NULL)
+  {
+    app_printf("CFG");
+    for (uint8_t i = 0; i < sizeof(params) / sizeof(params[0]); i++)
+    {
+      app_printf(" %s=%u", params[i].name, param_get(&c->cfg, &params[i]));
+    }
+    app_printf(" cal=%s loaded=%s\r\n", cfg_cal_valid(&c->cfg) ? "yes" : "no", c->cfg_loaded ? "yes" : "no");
+    return;
+  }
+  for (uint8_t i = 0; i < sizeof(params) / sizeof(params[0]); i++)
+  {
+    const cfg_param_t *p = &params[i];
+    if (!eq(tok[1], p->name))
+    {
+      continue;
+    }
+    if (!arg_in(tok[2], p->lo, p->hi, &v))
+    {
+      err("cfg");
+      return;
+    }
+    uint8_t *base = (uint8_t *)&c->cfg + p->off;
+    if (p->u8)
+    {
+      *base = (uint8_t)v;
+    }
+    else
+    {
+      *(uint16_t *)(void *)base = (uint16_t)v;
+    }
+    c->per_ctrl.period_us = (uint32_t)c->cfg.ctrl_ms * 1000u;
+    app_printf("OK cfg %s=%ld\r\n", p->name, v);
+    return;
+  }
+  err("cfg");
+}
+
+static void print_rec(const log_rec_t *r)
+{
+  app_printf("LOG seq=%lu t_s=%lu type=%s mode=%s az=%u el=%u raw=%u,%u,%u,%u arg=%u\r\n", (unsigned long)r->seq,
+             (unsigned long)r->t_s, logrec_type_name(r->type), ctl_mode_name((ctl_mode_t)r->mode), r->az_ddeg,
+             r->el_ddeg, r->raw[0], r->raw[1], r->raw[2], r->raw[3], r->arg);
+}
+
+/* Прочитати запис із журналу, засікаючи час читання сектора картки */
+static bus_status_t read_rec(app_ctx_t *c, uint32_t seq, log_rec_t *r, uint32_t *cache)
+{
+  uint32_t before = *cache;
+  uint32_t t0 = app_us();
+  bus_status_t st = logbook_read(&c->log, seq, r, c->sector, cache);
+  if (*cache != before)
+  {
+    app_blk_add(B_SD_READ, t0);
+  }
+  return st;
+}
+
+static void cmd_log(app_ctx_t *c, char *tok[])
+{
+  logbook_t *lb = &c->log;
+  uint32_t oldest = logbook_oldest(lb);
+  uint32_t cache = UINT32_MAX;
+  log_rec_t r;
+  long n = 0;
+
+  if (!c->sd_ok || !lb->ready)
+  {
+    err("log");
+    return;
+  }
+  if (eq(tok[1], "stat"))
+  {
+    app_printf("LOGSTAT head=%lu oldest=%lu count=%lu sectors=%u base_lba=%lu period_s=%u errors=%lu lost=%lu\r\n",
+               (unsigned long)lb->head, (unsigned long)oldest, (unsigned long)(lb->head - oldest), LOG_SECTORS,
+               (unsigned long)lb->base_lba, c->cfg.log_period_s, (unsigned long)c->log_errors,
+               (unsigned long)c->evq_lost);
+    return;
+  }
+  /* dump — також перевірка цілісності: пошкоджений запис друкується як «bad=crc» (аналіз — tools/) */
+  if (eq(tok[1], "dump") && (tok[2] == NULL || arg_in(tok[2], 1, 1024, &n)))
+  {
+    uint32_t from = (n == 0 || (uint32_t)n > lb->head - oldest) ? oldest : lb->head - (uint32_t)n;
+    app_probe(PROBE_LONG, true);
+    app_trace(EV_DUMP_START, app_us(), (uint16_t)(lb->head - from));
+    for (uint32_t s = from; s < lb->head; s++)
+    {
+      if (read_rec(c, s, &r, &cache) != BUS_OK)
+      {
+        err("log");
+        break;
+      }
+      if (r.type == 0u)
+      {
+        app_printf("LOG seq=%lu bad=crc\r\n", (unsigned long)s);
+        continue;
+      }
+      print_rec(&r);
+    }
+    app_trace(EV_DUMP_END, app_us(), 0);
+    app_probe(PROBE_LONG, false);
+    app_printf("OK dump n=%lu\r\n", (unsigned long)(lb->head - from));
+    return;
+  }
+  if (eq(tok[1], "clear"))
+  {
+    app_probe(PROBE_LONG, true);
+    bus_status_t st = logbook_clear(lb, c->sector);
+    app_probe(PROBE_LONG, false);
+    app_printf("%s log clear sectors=%u\r\n", (st == BUS_OK) ? "OK" : "ERR", LOG_SECTORS);
+    return;
+  }
+  if (eq(tok[1], "test") && arg_in(tok[2], 1, 1000, &n))
+  {
+    long ok = 0;
+    for (long i = 0; i < n; i++)
+    {
+      ok += (app_log_write(c, LOG_TEST, (uint16_t)i) == BUS_OK) ? 1 : 0;
+    }
+    app_printf("OK log test n=%ld written=%ld head=%lu\r\n", n, ok, (unsigned long)lb->head);
+    return;
+  }
+  err("log");
+}
+
+static void print_stat(const char *name, const perf_stat_t *s)
+{
+  app_printf("STAT name=%s n=%lu min_us=%lu avg_us=%lu max_us=%lu\r\n", name, (unsigned long)s->n,
+             (unsigned long)s->min, (unsigned long)perf_stat_avg(s), (unsigned long)s->max);
+}
+
+/* Кошики, мкс: 0,10,100,1000,2000,5000,10000,20000,50000,100000 (perf_hist_edges_us); over — понад 100 мс */
+static void print_hist(const char *name, const uint32_t hist[PERF_HIST_BINS], uint32_t over)
+{
+  app_printf("HIST name=%s over=%lu n=", name, (unsigned long)over);
+  for (uint8_t i = 0; i < PERF_HIST_BINS; i++)
+  {
+    app_printf(i == 0u ? "%lu" : ",%lu", (unsigned long)hist[i]);
   }
   app_printf("\r\n");
 }
 
-/* Аномалія для аналізу: звернення за адресою, якої немає на шині */
-static void cmd_nack(app_ctx_t *ctx)
+static void print_period(const char *name, const perf_period_t *p)
 {
-  const i2c_bus_t *bus = ctx->hw->i2c;
-  bus_status_t oled_alt = bus->probe(bus->ctx, 0x3Du);
-  bus_status_t mpu_alt = bus->probe(bus->ctx, MPU6050_ADDR_AD0_HIGH);
-  app_printf("CAP nack addr=0x3D result=%s addr=0x%02X result=%s\r\n", bus_status_str(oled_alt),
-             MPU6050_ADDR_AD0_HIGH, bus_status_str(mpu_alt));
+  app_printf("JIT name=%s period_us=%lu n=%lu min_us=%ld max_us=%ld out_of_tol=%lu tol_us=%lu missed=%lu\r\n",
+             name, (unsigned long)p->period_us, (unsigned long)p->n, (long)p->jit_min, (long)p->jit_max,
+             (unsigned long)p->out_of_tol, (unsigned long)p->tol_us, (unsigned long)p->missed);
+  print_hist(name, p->hist, p->missed);
 }
 
-/* SPI: повна сесія microSD — CMD0, CMD8, ACMD41, CMD58, CMD9 (ємність), CMD24 (запис), CMD17 (читання) */
-static void cmd_sd(app_ctx_t *ctx)
+static void cmd_mem(app_ctx_t *c)
 {
-  app_sd_result_t r;
-  app_sd_check(ctx, &r);
-  app_printf("CAP sd step=%s bus=%s sectors=%lu lba=%lu ", r.step, bus_status_str(r.st), (unsigned long)r.sectors,
-             (unsigned long)r.lba);
-  print_hex("head", ctx->sector, APP_SD_PATTERN_LEN);
-  app_printf(" match=%s\r\n", r.match ? "yes" : "no");
+  const sys_t *s = c->hw->sys;
+  app_printf("MEM stack_used=%lu stack_region=%lu heap_used=%lu us_wraps=%lu\r\n",
+             (unsigned long)s->stack_used(s->ctx), (unsigned long)s->stack_size(s->ctx),
+             (unsigned long)s->heap_used(s->ctx), (unsigned long)s->timer_wraps(s->ctx));
 }
 
-static void cmd_pwm(app_ctx_t *ctx, const char *arg)
+static void cmd_stats(app_ctx_t *c, const char *arg)
 {
-  long us = 0;
-  if (!parse_long(arg, &us) || us < 500 || us > 2500)
+  if (eq(arg, "reset"))
   {
-    app_printf("ERR pwm range 500..2500 us\r\n");
+    app_stats_reset(c);
+    app_printf("OK stats reset\r\n");
     return;
   }
-  (void)ctx->hw->servo_az->set_pulse_us(ctx->hw->servo_az->ctx, (uint32_t)us);
-  (void)ctx->hw->servo_el->set_pulse_us(ctx->hw->servo_el->ctx, (uint32_t)us);
-  app_printf("CAP pwm pulse_us=%ld period_ms=20 angle_ddeg=%lu\r\n", us,
-             (unsigned long)servo_get_angle(&ctx->servo_az));
+  app_printf("STATS build=%s git=%s ctrl_ms=%u oled_ms=%u oledmode=%u tlm=%u sun=%s mode=%s\r\n",
+             c->hw->build_id, c->hw->git_id, c->cfg.ctrl_ms, c->cfg.oled_ms, c->cfg.oled_chunked, c->tlm_hz,
+             c->sun.on ? "on" : "off", ctl_mode_name(c->ctl.mode));
+  for (uint8_t i = 0; i < T_COUNT; i++)
+  {
+    print_stat(app_task_names[i], &c->task[i]);
+  }
+  print_stat("loop_period", &c->loop_period);
+  print_stat("loop_exec", &c->loop_exec);
+  for (uint8_t i = 0; i < B_COUNT; i++)
+  {
+    print_stat(app_blk_names[i], &c->blk[i]);
+  }
+  print_period("ctrl", &c->per_ctrl);
+  print_period("imu", &c->per_imu);
+  print_stat("lat_btn", &c->lat_btn);
+  print_hist("lat_btn", c->lat_btn_hist, c->lat_btn_over);
+  print_stat("lat_cli", &c->lat_cli);
+  print_hist("lat_cli", c->lat_cli_hist, c->lat_cli_over);
+  app_printf("LOAD last_pm=%u avg_pm=%u min_pm=%u max_pm=%u windows=%lu\r\n", c->load.last_pm,
+             perf_load_avg_pm(&c->load), (c->load.windows == 0u) ? 0u : c->load.min_pm, c->load.max_pm,
+             (unsigned long)c->load.windows);
+  app_printf("UART rx_drop=%lu evq_lost=%lu log_errors=%lu\r\n",
+             (unsigned long)(c->hw->console->rx_dropped(c->hw->console->ctx) - c->rx_drop_base),
+             (unsigned long)c->evq_lost, (unsigned long)c->log_errors);
+  cmd_mem(c);
 }
 
-static void cmd_angle(app_ctx_t *ctx, const char *arg)
+static void cmd_trace(app_ctx_t *c, const char *arg)
 {
-  long deg = -1;
-  if (!parse_long(arg, &deg) || deg < 0 || deg > 180)
+  if (eq(arg, "clear"))
   {
-    app_printf("ERR angle range 0..180\r\n");
+    trace_reset(&c->trace);
+    app_printf("OK trace clear\r\n");
     return;
   }
-  (void)servo_set_angle(&ctx->servo_az, (uint32_t)deg * 10u);
-  (void)servo_set_angle(&ctx->servo_el, (uint32_t)deg * 10u);
-  app_printf("CAP angle deg=%ld pulse_us=%lu\r\n", deg,
-             (unsigned long)ctx->hw->servo_az->get_pulse_us(ctx->hw->servo_az->ctx));
+  app_printf("TRACE n=%u lost=%lu boot_us=%lu\r\n", c->trace.count, (unsigned long)c->trace.lost,
+             (unsigned long)c->boot_us);
+  for (uint16_t i = 0; i < c->trace.count; i++)
+  {
+    const trace_ev_t *e = trace_get(&c->trace, i);
+    app_printf("EVT t_us=%lu name=%s arg=%u\r\n", (unsigned long)(e->t_us - c->boot_us),
+               (e->id < EV_COUNT) ? app_ev_names[e->id] : "?", e->arg);
+  }
 }
 
-/* ADC: n вимірювань із періодом 50 мс; момент кожного видно на службовому піні DBG_ADC */
-static void cmd_adc(app_ctx_t *ctx, const char *arg)
+static void cmd_stim(app_ctx_t *c, char *tok[])
 {
-  long n = 5;
-  const time_src_t *t = ctx->hw->time;
-  if ((arg != NULL && !parse_long(arg, &n)) || n < 1 || n > 100)
+  const stim_t *s = c->hw->stim;
+  long n;
+  long press = 150;
+  long seed = 1;
+
+  if (tok[1] == NULL)
   {
-    app_printf("ERR adc n 1..100\r\n");
+    app_printf("STIM remaining=%u\r\n", s->remaining(s->ctx));
     return;
   }
-  for (long i = 0; i < n; i++)
+  if (!arg_in(tok[1], 0, 1000, &n) || (tok[2] != NULL && !arg_in(tok[2], 60, 5000, &press)) ||
+      (tok[3] != NULL && !arg_in(tok[3], 1, 1000000, &seed)))
   {
-    uint32_t start = t->millis(t->ctx);
-    bus_status_t st = app_sample_ldr(ctx);
-    app_printf("CAP adc i=%ld t_ms=%lu tl=%u tr=%u bl=%u br=%u st=%s\r\n", i, (unsigned long)start,
-               ctx->ldr_raw[QUAD_TL], ctx->ldr_raw[QUAD_TR], ctx->ldr_raw[QUAD_BL], ctx->ldr_raw[QUAD_BR],
-               bus_status_str(st));
-    while ((t->millis(t->ctx) - start) < APP_SAMPLE_PERIOD_MS)
-    {
-    }
+    err("stim");
+    return;
   }
+  s->start(s->ctx, (uint16_t)n, (uint16_t)press, 400u, 1400u, (uint32_t)seed);
+  app_printf("OK stim n=%ld press_ms=%ld seed=%ld\r\n", n, press, seed);
 }
 
-static void cmd_status(app_ctx_t *ctx)
+static void cmd_sun(app_ctx_t *c, char *tok[])
 {
-  app_printf("STATUS oled=%s mpu6050=%s sd=%s tlm=%s az_ddeg=%lu el_ddeg=%lu e_az_pm=%ld e_el_pm=%ld\r\n",
-             ctx->oled_ok ? "OK" : "FAIL", ctx->mpu_ok ? "OK" : "FAIL", ctx->sd_ok ? "OK" : "FAIL",
-             ctx->telemetry ? "on" : "off", (unsigned long)servo_get_angle(&ctx->servo_az),
-             (unsigned long)servo_get_angle(&ctx->servo_el), (long)ctx->qerr.e_az_pm, (long)ctx->qerr.e_el_pm);
+  long az;
+  long el;
+  long pm = 1000;
+
+  if (eq(tok[1], "off"))
+  {
+    c->sun.on = false;
+    app_printf("OK sun off\r\n");
+    return;
+  }
+  if (!arg_in(tok[1], 0, 180, &az) || !arg_in(tok[2], 0, 90, &el) || (tok[3] != NULL && !arg_in(tok[3], 0, 1000, &pm)))
+  {
+    err("sun");
+    return;
+  }
+  sunsim_set(&c->sun, az * 10, el * 10, (uint16_t)pm);
+  app_trace(EV_SUN, app_us(), (uint16_t)(az * 10));
+  app_printf("OK sun az=%ld el=%ld pm=%ld\r\n", az, el, pm);
 }
 
-void cli_execute(app_ctx_t *ctx, const char *line)
+void cli_execute(app_ctx_t *c, const char *line)
 {
   char buf[APP_LINE_MAX];
-  char *cursor = buf;
-  char *cmd;
-  char *arg;
+  char *tok[CLI_MAX_TOKENS];
+  long n;
 
-  strncpy(buf, line, sizeof(buf) - 1u);
+  for (uint8_t i = 0; i < sizeof(buf); i++)
+  {
+    buf[i] = line[i];
+    if (line[i] == '\0')
+    {
+      break;
+    }
+  }
   buf[sizeof(buf) - 1u] = '\0';
-  cmd = next_token(&cursor);
-  arg = next_token(&cursor);
-  if (cmd == NULL)
+  if (tokenize(buf, tok) == 0u)
   {
     return;
   }
 
-  if (strcmp(cmd, "help") == 0)          { cmd_help(); }
-  else if (strcmp(cmd, "selftest") == 0) { (void)selftest_run(ctx); }
-  else if (strcmp(cmd, "i2c") == 0)      { cmd_i2c(ctx); }
-  else if (strcmp(cmd, "nack") == 0)     { cmd_nack(ctx); }
-  else if (strcmp(cmd, "sd") == 0)       { cmd_sd(ctx); }
-  else if (strcmp(cmd, "pwm") == 0)      { cmd_pwm(ctx, arg); }
-  else if (strcmp(cmd, "angle") == 0)    { cmd_angle(ctx, arg); }
-  else if (strcmp(cmd, "adc") == 0)      { cmd_adc(ctx, arg); }
-  else if (strcmp(cmd, "oled") == 0)     { app_draw_oled(ctx, "CLI REFRESH"); app_printf("CAP oled flushed=%s\r\n", ctx->oled_ok ? "yes" : "no"); }
-  else if (strcmp(cmd, "tlm") == 0 && arg != NULL)
+  if (eq(tok[0], "help"))          { cmd_help(); }
+  else if (eq(tok[0], "status"))   { cmd_status(c); }
+  else if (eq(tok[0], "mode"))     { cmd_mode(c, tok[1]); }
+  else if (eq(tok[0], "goto"))     { cmd_goto(c, tok); }
+  else if (eq(tok[0], "tlm"))
   {
-    ctx->telemetry = (strcmp(arg, "on") == 0);
-    app_printf("OK tlm=%s\r\n", ctx->telemetry ? "on" : "off");
+    if (!arg_in(tok[1], 0, 10, &n))
+    {
+      err("tlm");
+      return;
+    }
+    c->tlm_hz = (uint8_t)n;
+    app_printf("OK tlm=%ld\r\n", n);
   }
-  else if (strcmp(cmd, "status") == 0)   { cmd_status(ctx); }
+  else if (eq(tok[0], "cal"))      { cmd_cal(c, tok); }
+  else if (eq(tok[0], "cfg"))      { cmd_cfg(c, tok); }
+  else if (eq(tok[0], "log"))      { cmd_log(c, tok); }
+  else if (eq(tok[0], "reboot"))
+  {
+    app_printf("OK reboot\r\n");
+    c->hw->sys->reset(c->hw->sys->ctx);
+  }
+  else if (eq(tok[0], "selftest")) { (void)selftest_run(c); }
+  else if (eq(tok[0], "stats"))    { cmd_stats(c, tok[1]); }
+  else if (eq(tok[0], "trace"))    { cmd_trace(c, tok[1]); }
+  else if (eq(tok[0], "mem"))      { cmd_mem(c); }
+  else if (eq(tok[0], "stim"))     { cmd_stim(c, tok); }
+  else if (eq(tok[0], "sun"))      { cmd_sun(c, tok); }
   else
   {
-    app_printf("ERR unknown command '%s'\r\n", cmd);
+    app_printf("ERR unknown %s\r\n", tok[0]);
   }
 }
 
-void cli_feed(app_ctx_t *ctx, char c)
+void cli_feed(app_ctx_t *c, char ch)
 {
-  if (c == '\r' || c == '\n')
+  if (ch == '\r' || ch == '\n')
   {
-    if (ctx->line_len > 0u)
+    uint32_t t_eol = 0;
+    bool have = c->hw->console->pop_eol(c->hw->console->ctx, &t_eol);
+    if (c->line_len > 0u)
     {
-      ctx->line[ctx->line_len] = '\0';
+      uint32_t now = app_us();
+      c->line[c->line_len] = '\0';
+      c->line_len = 0;
+      app_probe(PROBE_REACT, true);
+      if (have)
+      {
+        uint32_t lat = now - t_eol;
+        perf_stat_add(&c->lat_cli, lat);
+        c->lat_cli_hist[perf_hist_bin(lat)]++;
+        if (lat > APP_REACT_DEADLINE_US)
+        {
+          c->lat_cli_over++;
+        }
+        app_trace(EV_CLI_RX, t_eol, 0);
+      }
+      app_trace(EV_CLI_START, now, 0);
+      app_probe(PROBE_REACT, false);
       app_printf("\r\n");
-      cli_execute(ctx, ctx->line);
-      ctx->line_len = 0;
+      cli_execute(c, c->line);
+      app_trace(EV_CLI_DONE, app_us(), 0);
     }
     return;
   }
-  if ((c == '\b' || c == 0x7F) && ctx->line_len > 0u)
+  if ((ch == '\b' || ch == 0x7F) && c->line_len > 0u)
   {
-    ctx->line_len--;
+    c->line_len--;
     return;
   }
-  if (c >= ' ' && ctx->line_len < (APP_LINE_MAX - 1u))
+  if (ch >= ' ' && c->line_len < (APP_LINE_MAX - 1u))
   {
-    ctx->line[ctx->line_len++] = c;
-    ctx->hw->console->write(ctx->hw->console->ctx, &c, 1);  /* луна для інтерактивної консолі */
+    c->line[c->line_len++] = ch;
+    c->hw->console->write(c->hw->console->ctx, &ch, 1);  /* луна для інтерактивної консолі */
   }
 }

@@ -1,0 +1,45 @@
+# 6.2.5 — пошук точки зламу. А: частота оновлення OLED повним кадром 2 -> 10 Гц. Б: період керування 50 -> 5 мс
+# при порційному OLED. Кожен крок 10 с, статистика після кожного.
+sun 120 45@6
+# --- А: OLED повним кадром ---
+cfg oled 500
+stats reset@10
+stats
+cfg oled 300
+stats reset@10
+stats
+cfg oled 200
+stats reset@10
+stats
+cfg oled 150
+stats reset@10
+stats
+cfg oled 120
+stats reset@10
+stats
+cfg oled 100
+stats reset@10
+stats
+cfg oled 500
+# --- Б: порційний OLED, період керування ---
+cfg oledmode 1
+cfg ctrl 50
+stats reset@10
+stats
+cfg ctrl 20
+stats reset@10
+stats
+cfg ctrl 15
+stats reset@10
+stats
+cfg ctrl 12
+stats reset@10
+stats
+cfg ctrl 10
+stats reset@10
+stats
+cfg ctrl 5
+stats reset@10
+stats
+cfg ctrl 50
+cfg oledmode 0

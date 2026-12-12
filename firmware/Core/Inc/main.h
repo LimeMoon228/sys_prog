@@ -78,8 +78,14 @@ void Error_Handler(void);
 #define SD_CS_GPIO_Port GPIOB
 #define LDR_BR_Pin GPIO_PIN_1
 #define LDR_BR_GPIO_Port GPIOB
-#define DBG_ADC_Pin GPIO_PIN_8
-#define DBG_ADC_GPIO_Port GPIOA
+#define STIM_BTN_Pin GPIO_PIN_2
+#define STIM_BTN_GPIO_Port GPIOB
+#define PRB_CTRL_Pin GPIO_PIN_8
+#define PRB_CTRL_GPIO_Port GPIOA
+#define PRB_REACT_Pin GPIO_PIN_6
+#define PRB_REACT_GPIO_Port GPIOC
+#define PRB_LONG_Pin GPIO_PIN_7
+#define PRB_LONG_GPIO_Port GPIOC
 #define SD_SCK_Pin GPIO_PIN_3
 #define SD_SCK_GPIO_Port GPIOB
 #define SD_MISO_Pin GPIO_PIN_4
@@ -94,6 +100,13 @@ void Error_Handler(void);
 /* USER CODE BEGIN Private defines */
 /* Хендл SPI для готового драйвера microSD (Middlewares/Third_Party/sd_spi_kiwih) */
 #define SD_SPI_HANDLE hspi1
+/* Ідентифікація збірки в банері й логах (ЛР3 п. 6): задаються Makefile */
+#ifndef FW_BUILD
+#define FW_BUILD "unknown"
+#endif
+#ifndef FW_GIT
+#define FW_GIT "local"
+#endif
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

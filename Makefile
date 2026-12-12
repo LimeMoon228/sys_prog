@@ -9,7 +9,7 @@ DOCKER_RUN = docker run --rm -v "$(CURDIR)":/workspace -w /workspace \
 # sigrok: VCD від Wokwi має крок 1 нс; проріджування 25 -> 40 МГц (SCK = 3 МГц, I2C = 100 кГц, UART = 115200)
 SIGROK = sigrok-cli -I vcd:downsample=25
 
-.PHONY: all help image build clean rebuild build-local flash monitor test coverage check-deps decode ci
+.PHONY: all help image build clean rebuild build-local flash monitor test coverage check-deps decode ci mem-report
 
 all: build
 
@@ -25,6 +25,7 @@ help:
 	@echo "make check-deps   - перевірка правила залежностей шарів"
 	@echo "make decode       - декодувати $(CAPTURES)/*.vcd через sigrok-cli -> $(CAPTURES)/decoded/"
 	@echo "make ci           - те саме, що CI: check-deps, build, test, coverage"
+	@echo "make mem-report   - пам'ять: секції, найбільші символи, статична оцінка стека (ЛР3)"
 
 image:
 	docker build -t $(IMAGE) docker/
@@ -83,5 +84,18 @@ decode:
 	  for f in $(CAPTURES)/pwm_*.vcd; do \
 	    $(SIGROK) -i $$f -P pwm:data=PWM_AZ > $(CAPTURES)/decoded/$$(basename $$f .vcd).txt; done; \
 	  ls -l $(CAPTURES)/decoded'
+
+# Пам'ять (ЛР3 п. 5.4): секції, найбільші символи, змінні в RAM і статична оцінка стека — з графа викликів GCC
+# (-fcallgraph-info=su) після того самого LTO, що й у прошивці. Виміряна глибина — команда CLI «mem» (stack painting)
+mem-report: build
+	$(DOCKER_RUN) sh -c 'set -e; cd $(FW_DIR); \
+	  arm-none-eabi-size -A build/firmware.elf; \
+	  echo "== найбільші символи (flash і RAM)"; arm-none-eabi-nm --size-sort -S --radix=d build/firmware.elf | tail -20; \
+	  echo "== змінні в RAM (.bss/.data)"; arm-none-eabi-nm --size-sort -S --radix=d build/firmware.elf | grep -E " [bBdD] " | tail -10; \
+	  mkdir -p build/stack; cd build/stack; \
+	  arm-none-eabi-gcc ../*.o -mcpu=cortex-m0plus -mthumb -Os -flto -flto-partition=one -save-temps \
+	    -fstack-usage -fcallgraph-info=su -specs=nano.specs -T../../STM32C031C6Tx_FLASH.ld -lc -lm -lnosys \
+	    -Wl,--gc-sections -o stack.elf; \
+	  python3 ../../../tools/stack_report.py stack.elf.ltrans0.ltrans.ci'
 
 ci: check-deps build test coverage

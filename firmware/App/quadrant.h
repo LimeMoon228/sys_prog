@@ -15,5 +15,7 @@ typedef struct {
 } quad_error_t;
 
 void quad_compute(const uint16_t raw[QUAD_COUNT], uint16_t full_scale, quad_error_t *out);
+/* Те саме з уже обчислених (або каліброваних) яскравостей каналів */
+void quad_from_brightness(const uint32_t b[QUAD_COUNT], quad_error_t *out);
 
 #endif /* QUADRANT_H */
