@@ -86,7 +86,7 @@ LoopFillZerobss:
 
 
 /* Call static constructors */
-  bl __libc_init_array
+/* ЛР4: __libc_init_array не викликається — статичних конструкторів у прошивці немає (68 Б flash) */
 /* Call the application's entry point.*/
   bl main
 

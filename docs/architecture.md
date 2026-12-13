@@ -1,4 +1,4 @@
-# Архітектура прошивки — Геліостат (ЛР2, доповнено в ЛР3)
+# Архітектура прошивки — Геліостат (ЛР2, доповнено в ЛР3 і ЛР4)
 
 ## 1. Компонентна діаграма
 
@@ -13,7 +13,9 @@ flowchart TB
     F["fakes/: fake_i2c, fake_hw (з fake_sd)"]
   end
   Core["Core/ (CubeMX)<br/>main.c — MX_*_Init, app_hw_bind()"]
-  App["App/<br/>app (super loop), control, button, config, logbook,<br/>perf, sunsim, fmt, cli, selftest, quadrant"]
+  App["App/<br/>app (задачі продукту; super loop або app_step), control, button,<br/>config, logbook, perf, sunsim, fmt, cli, selftest, quadrant"]
+  Rtos["Rtos/ (ЛР4)<br/>rtos_app.c — задачі FreeRTOS, черги, облік часу;<br/>port_cm0_wokwi.c — порт для Wokwi"]
+  Kern["Middlewares/Third_Party/FreeRTOS<br/>ядро V10.3.1 (без змін)"]
   Dev["Devices/<br/>mpu6050, ssd1306, servo, ldr"]
   If["Interfaces/<br/>i2c_bus_t, block_dev_t, hw_io.h"]
   Plat["Platform/<br/>board.h, platform_bus.c, platform_io.c,<br/>platform_sd.c, platform_sys.c"]
@@ -21,6 +23,10 @@ flowchart TB
   Drv["Drivers/ (ST)<br/>HAL C0 1.4.1, CMSIS"]
   HW["STM32C031 + модулі / Wokwi"]
   Core --> App
+  Core --> Rtos
+  Rtos --> App
+  Rtos --> Kern
+  Plat --> Kern
   Core --> Plat
   Core --> Drv
   App --> Dev
@@ -46,12 +52,15 @@ flowchart TB
 | `firmware/Platform/` | Реалізація контрактів для NUCLEO-C031C6 поверх HAL, регістрів і готового драйвера SD (`platform_sd.c` — прошарок ~50 рядків до `block_dev_t`). `board.h` — **єдине** місце з номерами пінів, каналами й хендлами | Interfaces, HAL, `main.h`, Middlewares | лише Core |
 | `firmware/Middlewares/Third_Party/` | Готові сторонні бібліотеки, без власного коду: `sd_spi_kiwih/` — драйвер SD/MMC по SPI kiwih/cubeide-sd-card (порт драйвера ChaN; 2 правки, §9), `FatFs/src/` — **лише заголовки** FatFs R0.12c (`ff.c` не компілюється) | HAL і `main.h` (`SD_SPI_HANDLE`, `SD_CS_*`) | лише Platform |
 | `firmware/Devices/` | Драйвери пристроїв: протокол, регістри, перетворення в фізичні одиниці | лише Interfaces | App, tests |
-| `firmware/App/` | Логіка продукту: super loop і задачі (`app.c`), керування (`control`), кнопка, конфігурація з CRC, журнал (`logbook`), вимірювання (`perf`), модель сонця (`sunsim`), форматування рядків (`fmt`), self-test, CLI, похибки квадранта | Devices, Interfaces | Core (через `app.h`), tests |
+| `firmware/Rtos/` | ЛР4: задачі FreeRTOS (`rtos_app.c`: таблиця задач, черги `logq`/`longq`, облік часу задач у хуку перемикання, команди ОС) і копія порту ARM_CM0 з критичними секціями на NVIC (`port_cm0_wokwi.c`) — `docs/rtos-design.md` | App (`app.h`), Platform, ядро FreeRTOS | лише Core |
+| `firmware/App/` | Логіка продукту: задачі продукту і два виконавці — super loop (`app_loop`) і крок задачі для ОС (`app_step`) (`app.c`), керування (`control`), кнопка, конфігурація з CRC, журнал (`logbook`), вимірювання (`perf`), модель сонця (`sunsim`), форматування рядків (`fmt`), self-test, CLI, похибки квадранта | Devices, Interfaces | Core (через `app.h`), tests |
 | `tests/` | Хостові тести (Unity) і фейки шин | App, Devices, Interfaces | — |
 
 `Middlewares/Third_Party/` — як у прикладі методички: сторонній код лежить окремо від власного й не змінюється, крім
 задокументованих правок (§9). RTOS у ЛР2 не потрібна; у ЛР3 продукт реалізовано на super loop без ОС, межі цього
-підходу — `docs/limitations.md`. Файлова система теж не використовується: журнал (PRD FR-08) — це
+підходу — `docs/limitations.md`; у ЛР4 — на FreeRTOS (`Middlewares/Third_Party/FreeRTOS/`, ядро без змін), App при
+цьому про ОС не знає: м'ютекси, черги й неподільні ділянки він отримує через `Interfaces/hw_io.h`, а заголовки
+FreeRTOS дозволені лише в Core, Platform і Rtos. Файлова система теж не використовується: журнал (PRD FR-08) — це
 сирі сектори 512 Б (кільцевий буфер записів по 32 Б, 16 записів на сектор), бо повний FatFs (~8–10 КБ коду) не
 вміщується у вільні ~5 КБ flash (§11). З FatFs узято лише заголовки, на які посилається драйвер SD (`diskio.h` — типи
 `DSTATUS`/`DRESULT`, коди `ioctl`).
@@ -75,7 +84,8 @@ App ──► Devices ──► Interfaces ◄── Platform ──► HAL/CMSI
 - App, Devices, Interfaces → заголовки драйвера SD і FatFs (`user_diskio_spi.h`, `diskio.h`, `ff.h`): `Middlewares/`
   включає лише Platform;
 - Devices, Interfaces, Platform → заголовки App (`app.h`, `app_internal.h`, `quadrant.h`);
-- Interfaces, Platform → заголовки Devices.
+- Interfaces, Platform → заголовки Devices;
+- App, Devices, Interfaces → заголовки FreeRTOS (`FreeRTOS.h`, `task.h`, `queue.h`, `semphr.h`) — ЛР4.
 
 Перевіряється двома незалежними способами:
 
@@ -175,6 +185,12 @@ ST end result=<PASS|FAIL> fail=<N> warn=<M>
     лише в `.ioc`.
 - `.ioc` перевірено STM32CubeMX 6.17.0 у безголовому режимі (`config load` → `config saveas`): файл відкривається без
   помилок, усі параметри SPI1/I2C1/TIM3/ADC1/USART2 і піни зберігаються.
+- **ЛР4.** Тіла `MX_*_Init` і `SystemClock_Config` переписано на регістрах (LL для RCC) з тими самими значеннями, що в
+  `.ioc`: HAL-ініціалізація займала ≈ 8 КБ flash, потрібних ядру FreeRTOS. Це код поза USER CODE, тож **повторна
+  генерація CubeMX поверне HAL-версії функцій і прошивка перестане вміщатися у 32 КБ** — генерувати можна лише для
+  перегляду конфігурації (diff із репозиторієм покаже, що повернути). FreeRTOS у `.ioc` не ввімкнено: ядро підключено
+  вручну (`Middlewares/Third_Party/FreeRTOS`, без CMSIS-RTOS), `while (1)` замінено викликом `rtos_start()` у
+  `USER CODE BEGIN 2`, а обробники SVC/PendSV відображено на функції порту в `FreeRTOSConfig.h`.
 
 ## 8. Модулі HAL (`Core/Inc/stm32c0xx_hal_conf.h`)
 
@@ -220,6 +236,19 @@ ST end result=<PASS|FAIL> fail=<N> warn=<M>
 - `make clean && make build` у Docker: **0 попереджень** (перевірено `grep -ci warning`).
 
 ## 11. Бюджет пам'яті
+
+### ЛР4 (FreeRTOS, ті самі FR і вимірювання)
+
+| | Розмір | З доступного |
+|---|---|---|
+| Flash (`--print-memory-usage`) | 32 720 Б: ядро FreeRTOS ≈ 4,4 КБ, виконавчий шар `Rtos/` ≈ 2,4 КБ, сервіси ОС у платформі ≈ 0,6 КБ (розклад без LTO — `docs/comparison.md` § 3) | **99,85 %** з 32 КБ, вільно 48 Б |
+| RAM статично (data + bss) | 11 468 Б, з них heap ОС 6 304 Б (стеки 9 задач 4 800, TCB 720, черги 464, м'ютекси 216) і `g_app` 4 188 Б | 93 % з 12 КБ |
+| + резерв MSP (лінкер, мінімум 384 Б) | 11 856 Б; для MSP фактично 816 Б (вся RAM після `.bss`) | **96,5 %** |
+| Стеки задач: статична оцінка / виміряний максимум | `tools/stack_report.py` (граф викликів GCC після LTO + 64 Б контексту) / `uxTaskGetStackHighWaterMark` (команда `tasks`) — таблиця в `docs/rtos-design.md` § 2 | heap вільно 96 Б |
+
+Місце під ядро звільнено, а не знайдено: ініціалізація периферії на регістрах замість HAL (−8,3 КБ), shim `HAL_SPI`
+для драйвера SD, без знакового ділення з libgcc, власний облік часу задач замість `configGENERATE_RUN_TIME_STATS`,
+heap_1, `configASSERT` вимкнено. Детально — `docs/lab4-report.md`, `docs/metrics/lr4/memory.txt`.
 
 ### ЛР3 (super loop з усіма FR і вимірюванням)
 

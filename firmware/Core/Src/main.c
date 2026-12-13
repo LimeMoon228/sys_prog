@@ -23,6 +23,9 @@
 /* USER CODE BEGIN Includes */
 #include "app.h"
 #include "platform.h"
+#include "rtos_app.h"
+#include "stm32c0xx_ll_rcc.h"
+#include "stm32c0xx_ll_system.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,15 +44,11 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-ADC_HandleTypeDef hadc1;
 
-I2C_HandleTypeDef hi2c1;
 
 SPI_HandleTypeDef hspi1;
 
-TIM_HandleTypeDef htim3;
 
-UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
 static app_hw_t app_hw;
@@ -70,6 +69,22 @@ static void MX_SPI1_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+/* ЛР4: налаштування піна на регістрах замість HAL_GPIO_Init (≈ 0,4 КБ flash разом з викликами).
+   mode: 0 — вхід, 1 — вихід, 2 — альтернативна функція af, 3 — аналоговий; pull: 0 — без, 1 — вгору */
+static void pin_cfg(GPIO_TypeDef *port, uint32_t pins, uint32_t mode, uint32_t af, uint32_t pull, bool od)
+{
+  for (uint32_t n = 0; n < 16U; n++)
+  {
+    if ((pins & (1UL << n)) != 0U)
+    {
+      port->MODER = (port->MODER & ~(3UL << (2U * n))) | (mode << (2U * n));
+      port->OTYPER = (port->OTYPER & ~(1UL << n)) | ((od ? 1UL : 0UL) << n);
+      port->PUPDR = (port->PUPDR & ~(3UL << (2U * n))) | (pull << (2U * n));
+      port->AFR[n >> 3] = (port->AFR[n >> 3] & ~(0xFUL << (4U * (n & 7U)))) | (af << (4U * (n & 7U)));
+    }
+  }
+}
+
 /* Точка збирання шарів: Core знає і про Platform, і про App, але App не знає про HAL */
 static void app_hw_bind(void)
 {
@@ -87,9 +102,10 @@ static void app_hw_bind(void)
   app_hw.button = &plat_button;
   app_hw.stim = &plat_stim;
   app_hw.sys = &plat_sys;
-  app_hw.sysclk_hz = HAL_RCC_GetSysClockFreq();
+  app_hw.sysclk_hz = SystemCoreClock;   /* 48 МГц (SystemClock_Config) */
   app_hw.hal_version = HAL_GetHalVersion();
   app_hw.adc_calibrated = platform_adc_calibrated();
+  app_hw.fw = "lr4";
   app_hw.build_id = FW_BUILD;   /* хеш вихідних файлів, задає Makefile */
   app_hw.git_id = FW_GIT;
 }
@@ -134,7 +150,13 @@ int main(void)
 
   platform_init();
   app_hw_bind();
-  app_init(&app_hw);
+  /* ЛР4: замість while (1) app_loop() — задачі FreeRTOS; app_init() виконує перша задача вже під ОС.
+     rtos_start() не повертається */
+#if (configTICK_RATE_HZ != 1000)
+  /* тік рідший за 1 мс (сценарій ЛР4 п. 7.2.6): HAL_IncTick має додавати стільки мілісекунд, скільки триває тік */
+  uwTickFreq = (HAL_TickFreqTypeDef)(1000u / configTICK_RATE_HZ);
+#endif
+  rtos_start(&app_hw);
 
   /* USER CODE END 2 */
 
@@ -142,7 +164,6 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    app_loop();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -156,33 +177,20 @@ int main(void)
   */
 void SystemClock_Config(void)
 {
-  RCC_OscInitTypeDef RCC_OscInitStruct = {0};
-  RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
-
-  __HAL_FLASH_SET_LATENCY(FLASH_LATENCY_1);
-
-  /** Initializes the RCC Oscillators according to the specified parameters
-  * in the RCC_OscInitTypeDef structure.
-  */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
-  RCC_OscInitStruct.HSIState = RCC_HSI_ON;
-  RCC_OscInitStruct.HSIDiv = RCC_HSI_DIV1;
-  RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
-  if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+  /* ЛР4: LL замість HAL RCC (HAL_RCC_OscConfig/ClockConfig ≈ 1,4 КБ flash, а ядру ОС потрібно місце). Результат
+     той самий: 1 такт очікування flash, HSI48 без дільника -> SYSCLK = HCLK = PCLK = 48 МГц (firmware.ioc) */
+  LL_FLASH_SetLatency(LL_FLASH_LATENCY_1);
+  while (LL_FLASH_GetLatency() != LL_FLASH_LATENCY_1)
   {
-    Error_Handler();
   }
-
-  /** Initializes the CPU, AHB and APB buses clocks
-  */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
-                              |RCC_CLOCKTYPE_PCLK1;
-  RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
-  RCC_ClkInitStruct.SYSCLKDivider = RCC_SYSCLK_DIV1;
-  RCC_ClkInitStruct.AHBCLKDivider = RCC_HCLK_DIV1;
-  RCC_ClkInitStruct.APB1CLKDivider = RCC_APB1_DIV1;
-
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_1) != HAL_OK)
+  LL_RCC_SetHSIDiv(LL_RCC_HSI_DIV_1);
+  while (LL_RCC_HSI_IsReady() != 1U)
+  {
+  }
+  LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);
+  LL_RCC_SetAPB1Prescaler(LL_RCC_APB1_DIV_1);
+  SystemCoreClock = 48000000U;
+  if (HAL_InitTick(TICK_INT_PRIORITY) != HAL_OK)   /* SysTick 1 мс від нової частоти */
   {
     Error_Handler();
   }
@@ -195,78 +203,19 @@ void SystemClock_Config(void)
   */
 static void MX_ADC1_Init(void)
 {
-
-  /* USER CODE BEGIN ADC1_Init 0 */
-
-  /* USER CODE END ADC1_Init 0 */
-
-  ADC_ChannelConfTypeDef sConfig = {0};
-
-  /* USER CODE BEGIN ADC1_Init 1 */
-
-  /* USER CODE END ADC1_Init 1 */
-
-  /** Configure the global features of the ADC (Clock, Resolution, Data Alignment and number of conversion)
-  */
-  hadc1.Instance = ADC1;
-  hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
-  hadc1.Init.Resolution = ADC_RESOLUTION_12B;
-  hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  hadc1.Init.ScanConvMode = ADC_SCAN_SEQ_FIXED;
-  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
-  hadc1.Init.LowPowerAutoWait = DISABLE;
-  hadc1.Init.LowPowerAutoPowerOff = DISABLE;
-  hadc1.Init.ContinuousConvMode = DISABLE;
-  hadc1.Init.NbrOfConversion = 1;
-  hadc1.Init.DiscontinuousConvMode = DISABLE;
-  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;
-  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
-  hadc1.Init.DMAContinuousRequests = DISABLE;
-  hadc1.Init.Overrun = ADC_OVR_DATA_OVERWRITTEN;
-  hadc1.Init.SamplingTimeCommon1 = ADC_SAMPLETIME_79CYCLES_5;
-  hadc1.Init.OversamplingMode = DISABLE;
-  hadc1.Init.TriggerFrequencyMode = ADC_TRIGGER_FREQ_HIGH;
-  if (HAL_ADC_Init(&hadc1) != HAL_OK)
+  /* ЛР4: регістри замість HAL_ADC_Init/ConfigChannel (≈ 1,1 КБ) — ті самі налаштування, що в ЛР3 (firmware.ioc):
+     такт PCLK/4, 12 біт, вирівнювання праворуч, послідовність «not fully configurable» (канал — у CHSELR при кожному
+     читанні, Platform/platform_io.c), програмний запуск, перезапис при переповненні, 79,5 такту вибірки.
+     PA0, PA1, PA4, PB1 після скидання вже аналогові входи. Калібрування — platform_init() */
+  RCC->APBENR2 |= RCC_APBENR2_ADCEN;
+  (void)RCC->APBENR2;
+  ADC1->CR = ADC_CR_ADVREGEN;                      /* регулятор АЦП: >= 20 мкс до калібрування */
+  for (volatile uint32_t i = 0; i < 400U; i++)
   {
-    Error_Handler();
   }
-
-  /** Configure Regular Channel
-  */
-  sConfig.Channel = ADC_CHANNEL_0;
-  sConfig.Rank = ADC_RANK_CHANNEL_NUMBER;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Regular Channel
-  */
-  sConfig.Channel = ADC_CHANNEL_1;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Regular Channel
-  */
-  sConfig.Channel = ADC_CHANNEL_4;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Regular Channel
-  */
-  sConfig.Channel = ADC_CHANNEL_18;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN ADC1_Init 2 */
-
-  /* USER CODE END ADC1_Init 2 */
-
+  ADC1->CFGR1 = ADC_CFGR1_OVRMOD;
+  ADC1->CFGR2 = ADC_CFGR2_CKMODE_1;
+  ADC1->SMPR = 6U << ADC_SMPR_SMP1_Pos;            /* SMP1 = 79,5 такту, SMPSELx = 0 для всіх каналів */
 }
 
 /**
@@ -276,45 +225,18 @@ static void MX_ADC1_Init(void)
   */
 static void MX_I2C1_Init(void)
 {
-
-  /* USER CODE BEGIN I2C1_Init 0 */
-
-  /* USER CODE END I2C1_Init 0 */
-
-  /* USER CODE BEGIN I2C1_Init 1 */
-
-  /* USER CODE END I2C1_Init 1 */
-  hi2c1.Instance = I2C1;
-  hi2c1.Init.Timing = 0x20303E5D;
-  hi2c1.Init.OwnAddress1 = 0;
-  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
-  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
-  hi2c1.Init.OwnAddress2 = 0;
-  hi2c1.Init.OwnAddress2Masks = I2C_OA2_NOMASK;
-  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
-  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
-  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Analogue filter
-  */
-  if (HAL_I2CEx_ConfigAnalogFilter(&hi2c1, I2C_ANALOGFILTER_ENABLE) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-  /** Configure Digital filter
-  */
-  if (HAL_I2CEx_ConfigDigitalFilter(&hi2c1, 0) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN I2C1_Init 2 */
-
-  /* USER CODE END I2C1_Init 2 */
-
+  /* ЛР4: регістри замість HAL_I2C_Init (передачі й так на регістрах, Platform/platform_bus.c). TIMINGR — значення
+     CubeMX для 100 кГц при PCLK 48 МГц; аналоговий фільтр увімкнено, цифровий — ні. Такт I2C1 — PCLK (після
+     скидання) */
+  pin_cfg(GPIOB, OLED_SCL_Pin | OLED_SDA_Pin, 2U, 6U, 0U, true);   /* PB8/PB9: AF6, відкритий стік */
+  RCC->APBENR1 |= RCC_APBENR1_I2C1EN;
+  (void)RCC->APBENR1;
+  I2C1->CR1 = 0;
+  I2C1->TIMINGR = 0x20303E5DU;
+  I2C1->OAR1 = 0;
+  I2C1->OAR2 = 0;
+  I2C1->CR2 = I2C_CR2_AUTOEND | I2C_CR2_NACK;
+  I2C1->CR1 = I2C_CR1_PE;
 }
 
 /**
@@ -324,37 +246,15 @@ static void MX_I2C1_Init(void)
   */
 static void MX_SPI1_Init(void)
 {
-
-  /* USER CODE BEGIN SPI1_Init 0 */
-
-  /* USER CODE END SPI1_Init 0 */
-
-  /* USER CODE BEGIN SPI1_Init 1 */
-
-  /* USER CODE END SPI1_Init 1 */
-  /* SPI1 parameter configuration*/
+  /* ЛР4: регістри замість HAL_SPI_Init; передачі для драйвера SD — Platform/platform_spi.c. Ті самі налаштування
+     (firmware.ioc): майстер, 8 біт, CPOL 0 / CPHA 0, MSB першим, програмний NSS, PCLK/16 = 3 МГц (драйвер SD сам
+     перемикає дільник: 375 кГц на ініціалізацію картки, 3 МГц — далі). FRXTH: RXNE на кожен байт */
   hspi1.Instance = SPI1;
-  hspi1.Init.Mode = SPI_MODE_MASTER;
-  hspi1.Init.Direction = SPI_DIRECTION_2LINES;
-  hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
-  hspi1.Init.CLKPolarity = SPI_POLARITY_LOW;
-  hspi1.Init.CLKPhase = SPI_PHASE_1EDGE;
-  hspi1.Init.NSS = SPI_NSS_SOFT;
-  hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
-  hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
-  hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
-  hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
-  hspi1.Init.CRCPolynomial = 7;
-  hspi1.Init.CRCLength = SPI_CRC_LENGTH_DATASIZE;
-  hspi1.Init.NSSPMode = SPI_NSS_PULSE_DISABLE;
-  if (HAL_SPI_Init(&hspi1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN SPI1_Init 2 */
-
-  /* USER CODE END SPI1_Init 2 */
-
+  RCC->APBENR2 |= RCC_APBENR2_SPI1EN;
+  (void)RCC->APBENR2;
+  pin_cfg(GPIOB, SD_SCK_Pin | SD_MISO_Pin | SD_MOSI_Pin, 2U, 0U, 0U, false);   /* PB3/PB4/PB5: AF0 */
+  SPI1->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | (3U << SPI_CR1_BR_Pos);
+  SPI1->CR2 = (7U << SPI_CR2_DS_Pos) | SPI_CR2_FRXTH;
 }
 
 /**
@@ -364,50 +264,17 @@ static void MX_SPI1_Init(void)
   */
 static void MX_TIM3_Init(void)
 {
-
-  /* USER CODE BEGIN TIM3_Init 0 */
-
-  /* USER CODE END TIM3_Init 0 */
-
-  TIM_MasterConfigTypeDef sMasterConfig = {0};
-  TIM_OC_InitTypeDef sConfigOC = {0};
-
-  /* USER CODE BEGIN TIM3_Init 1 */
-
-  /* USER CODE END TIM3_Init 1 */
-  htim3.Instance = TIM3;
-  htim3.Init.Prescaler = 47;
-  htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim3.Init.Period = 19999;
-  htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-  if (HAL_TIM_PWM_Init(&htim3) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
-  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
-  if (HAL_TIMEx_MasterConfigSynchronization(&htim3, &sMasterConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  sConfigOC.OCMode = TIM_OCMODE_PWM1;
-  sConfigOC.Pulse = 1500;
-  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
-  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_PWM_ConfigChannel(&htim3, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN TIM3_Init 2 */
-
-  /* USER CODE END TIM3_Init 2 */
-  HAL_TIM_MspPostInit(&htim3);
-
+  /* ЛР4: регістри замість HAL_TIM_PWM_Init/ConfigChannel (≈ 1,4 КБ): PSC 47 -> 1 мкс, ARR 19999 -> 20 мс, CH1 і CH2 —
+     PWM1 з попереднім завантаженням CCR, 1500 мкс. Виходи вмикає platform_init() */
+  RCC->APBENR1 |= RCC_APBENR1_TIM3EN;
+  (void)RCC->APBENR1;
+  TIM3->PSC = 47U;
+  TIM3->ARR = 19999U;
+  TIM3->CCMR1 = (6U << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE | (6U << TIM_CCMR1_OC2M_Pos) | TIM_CCMR1_OC2PE;
+  TIM3->CCR1 = 1500U;
+  TIM3->CCR2 = 1500U;
+  TIM3->EGR = TIM_EGR_UG;
+  pin_cfg(GPIOA, SERVO_AZ_Pin | SERVO_EL_Pin, 2U, 1U, 0U, false);  /* PA6/PA7: TIM3_CH1/CH2 (AF1) */
 }
 
 /**
@@ -417,33 +284,19 @@ static void MX_TIM3_Init(void)
   */
 static void MX_USART2_UART_Init(void)
 {
-
-  /* USER CODE BEGIN USART2_Init 0 */
-
-  /* USER CODE END USART2_Init 0 */
-
-  /* USER CODE BEGIN USART2_Init 1 */
-
-  /* USER CODE END USART2_Init 1 */
-  huart2.Instance = USART2;
-  huart2.Init.BaudRate = 115200;
-  huart2.Init.WordLength = UART_WORDLENGTH_8B;
-  huart2.Init.StopBits = UART_STOPBITS_1;
-  huart2.Init.Parity = UART_PARITY_NONE;
-  huart2.Init.Mode = UART_MODE_TX_RX;
-  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
-  huart2.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  huart2.Init.ClockPrescaler = UART_PRESCALER_DIV1;
-  huart2.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&huart2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN USART2_Init 2 */
-
-  /* USER CODE END USART2_Init 2 */
-
+  /* ЛР4: регістри замість HAL_UART_Init (≈ 1,2 КБ). 115200 8N1, оверсемплінг 16: BRR = 48 МГц / 115200 = 417
+     (як у HAL); такти, PA2/PA3 і переривання — код CubeMX у HAL_UART_MspInit */
+  RCC->APBENR1 |= RCC_APBENR1_USART2EN;
+  (void)RCC->APBENR1;
+  pin_cfg(GPIOA, GPIO_PIN_2 | GPIO_PIN_3, 2U, 1U, 0U, false);       /* PA2 TX / PA3 RX: AF1 */
+  NVIC_SetPriority(USART2_IRQn, 0);
+  NVIC_EnableIRQ(USART2_IRQn);
+  USART2->CR1 = 0;
+  USART2->BRR = (48000000U + 115200U / 2U) / 115200U;
+  USART2->CR2 = 0;
+  USART2->CR3 = 0;
+  USART2->PRESC = 0;
+  USART2->CR1 = USART_CR1_TE | USART_CR1_RE | USART_CR1_UE;
 }
 
 /**
@@ -453,64 +306,28 @@ static void MX_USART2_UART_Init(void)
   */
 static void MX_GPIO_Init(void)
 {
-  GPIO_InitTypeDef GPIO_InitStruct = {0};
-/* USER CODE BEGIN MX_GPIO_Init_1 */
-/* USER CODE END MX_GPIO_Init_1 */
+  /* ЛР4: регістри замість HAL_GPIO_Init; конфігурація та сама, що в firmware.ioc */
+  RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN | RCC_IOPENR_GPIOCEN | RCC_IOPENR_GPIOFEN;
+  (void)RCC->IOPENR;
 
-  /* GPIO Ports Clock Enable */
-  __HAL_RCC_GPIOC_CLK_ENABLE();
-  __HAL_RCC_GPIOF_CLK_ENABLE();
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOB_CLK_ENABLE();
+  /* початкові рівні виходів: LED, службові піни — 0; /CS картки — 1 */
+  GPIOA->BRR = Led_Pin | PRB_CTRL_Pin;
+  GPIOC->BRR = PRB_REACT_Pin | PRB_LONG_Pin;
+  SD_CS_GPIO_Port->BSRR = SD_CS_Pin;
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOA, Led_Pin|PRB_CTRL_Pin, GPIO_PIN_RESET);
+  pin_cfg(GPIOA, Led_Pin | PRB_CTRL_Pin, 1U, 0U, 0U, false);
+  pin_cfg(GPIOC, PRB_REACT_Pin | PRB_LONG_Pin, 1U, 0U, 0U, false);
+  pin_cfg(SD_CS_GPIO_Port, SD_CS_Pin, 1U, 0U, 0U, false);
+  pin_cfg(STIM_BTN_GPIO_Port, STIM_BTN_Pin, 0U, 0U, 0U, false);            /* PB2: вхід без підтяжки */
+  pin_cfg(User_Button_GPIO_Port, User_Button_Pin, 0U, 0U, 1U, false);       /* PC13: вхід, підтяжка вгору */
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, PRB_REACT_Pin|PRB_LONG_Pin, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(SD_CS_GPIO_Port, SD_CS_Pin, GPIO_PIN_SET);
-
-  /*Configure GPIO pin : User_Button_Pin */
-  GPIO_InitStruct.Pin = User_Button_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(User_Button_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : Led_Pin PRB_CTRL_Pin */
-  GPIO_InitStruct.Pin = Led_Pin|PRB_CTRL_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : STIM_BTN_Pin */
-  GPIO_InitStruct.Pin = STIM_BTN_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(STIM_BTN_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : PRB_REACT_Pin PRB_LONG_Pin */
-  GPIO_InitStruct.Pin = PRB_REACT_Pin|PRB_LONG_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : SD_CS_Pin */
-  GPIO_InitStruct.Pin = SD_CS_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(SD_CS_GPIO_Port, &GPIO_InitStruct);
-
-  /* EXTI interrupt init*/
-  HAL_NVIC_SetPriority(EXTI4_15_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(EXTI4_15_IRQn);
-
-/* USER CODE BEGIN MX_GPIO_Init_2 */
-/* USER CODE END MX_GPIO_Init_2 */
+  /* EXTI13 <- PC13, обидва фронти */
+  EXTI->EXTICR[3] = (EXTI->EXTICR[3] & ~(0xFUL << 8U)) | (2UL << 8U);
+  EXTI->RTSR1 |= User_Button_Pin;
+  EXTI->FTSR1 |= User_Button_Pin;
+  EXTI->IMR1 |= User_Button_Pin;
+  NVIC_SetPriority(EXTI4_15_IRQn, 0);
+  NVIC_EnableIRQ(EXTI4_15_IRQn);
 }
 
 /* USER CODE BEGIN 4 */
@@ -526,7 +343,7 @@ void Error_Handler(void)
   /* USER CODE BEGIN Error_Handler_Debug */
   /* User can add his own implementation to report the HAL error return state */
   /* Без printf: stdio з newlib коштує ~4 КБ флешу. До ініціалізації USART2 виклик просто поверне HAL_ERROR */
-  static const char msg[] = "Error_Handler(): HAL init failed\r\n";
+  static const char msg[] = "FATAL init\r\n";
   plat_console.write(plat_console.ctx, msg, sizeof(msg) - 1u);
   __disable_irq();
   while (1)

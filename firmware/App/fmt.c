@@ -5,11 +5,25 @@
 typedef struct {
   char *buf;
   size_t size;
-  size_t len;
+  size_t len;        /* без flush — скільки символів сформовано; з flush — заповнення buf */
+  fmt_flush_t flush;
+  void *ctx;
+  size_t total;      /* з flush — скільки вже віддано */
 } out_t;
 
 static void put(out_t *o, char c)
 {
+  if (o->flush != NULL)
+  {
+    o->buf[o->len++] = c;
+    if (o->len == o->size)
+    {
+      o->flush(o->ctx, o->buf, o->len);
+      o->total += o->len;
+      o->len = 0;
+    }
+    return;
+  }
   if (o->len + 1u < o->size)
   {
     o->buf[o->len] = c;
@@ -43,10 +57,8 @@ static void put_num(out_t *o, uint32_t v, unsigned base, bool neg, bool plus, ch
   }
 }
 
-size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)
+static void format(out_t *o, const char *fmt, va_list ap)
 {
-  out_t o = { buf, size, 0 };
-
   for (; *fmt != '\0'; fmt++)
   {
     bool plus = false;
@@ -56,7 +68,7 @@ size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)
 
     if (*fmt != '%')
     {
-      put(&o, *fmt);
+      put(o, *fmt);
       continue;
     }
     fmt++;
@@ -84,14 +96,14 @@ size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)
       case 'd':
       {
         int32_t v = lng ? (int32_t)va_arg(ap, long) : (int32_t)va_arg(ap, int);
-        put_num(&o, (v < 0) ? (uint32_t)(-(v + 1)) + 1u : (uint32_t)v, 10u, v < 0, plus, pad, width);
+        put_num(o, (v < 0) ? (uint32_t)(-(v + 1)) + 1u : (uint32_t)v, 10u, v < 0, plus, pad, width);
         break;
       }
       case 'u':
       case 'X':
       {
         uint32_t v = lng ? (uint32_t)va_arg(ap, unsigned long) : (uint32_t)va_arg(ap, unsigned);
-        put_num(&o, v, (*fmt == 'u') ? 10u : 16u, false, false, pad, width);
+        put_num(o, v, (*fmt == 'u') ? 10u : 16u, false, false, pad, width);
         break;
       }
       case 's':
@@ -99,21 +111,28 @@ size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)
         const char *s = va_arg(ap, const char *);
         while (*s != '\0')
         {
-          put(&o, *s++);
+          put(o, *s++);
         }
         break;
       }
       case 'c':
-        put(&o, (char)va_arg(ap, int));
+        put(o, (char)va_arg(ap, int));
         break;
       case '\0':
         fmt--;   /* '%' у кінці рядка */
         break;
       default:
-        put(&o, *fmt);
+        put(o, *fmt);
         break;
     }
   }
+}
+
+size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap)
+{
+  out_t o = { buf, size, 0, NULL, NULL, 0 };
+
+  format(&o, fmt, ap);
   if (size > 0u)
   {
     buf[(o.len < size) ? o.len : size - 1u] = '\0';
@@ -129,4 +148,17 @@ size_t fmt_snprintf(char *buf, size_t size, const char *fmt, ...)
   n = fmt_vsnprintf(buf, size, fmt, ap);
   va_end(ap);
   return n;
+}
+
+size_t fmt_vstream(char *buf, size_t size, fmt_flush_t flush, void *ctx, const char *fmt, va_list ap)
+{
+  out_t o = { buf, size, 0, flush, ctx, 0 };
+
+  format(&o, fmt, ap);
+  if (o.len > 0u)
+  {
+    flush(ctx, buf, o.len);
+    o.total += o.len;
+  }
+  return o.total;
 }

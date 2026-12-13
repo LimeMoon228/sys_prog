@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Розбір логів UART прошивки (ЛР3): рядки STAT/JIT/HIST/LOAD/UART/MEM (команда stats), EVT (команда trace),
-LOG (команда log dump). Усі часи — з МК (TIM14, мкс), час прибуття на хості не використовується.
+"""Розбір логів UART прошивки (ЛР3, ЛР4): рядки STAT/JIT/HIST/LOAD/UART/MEM (команда stats), EVT (команда trace),
+LOG (команда log dump); ЛР4 — ще TASK/STACK/HEAP/OS і STAT tick/ctx/i2c_wait (команда tasks і кінець stats).
+Усі часи — з МК (TIM14, мкс), час прибуття на хості не використовується.
 
   python tools/analyze_log.py LOG                 зведення останнього блоку stats + затримки з trace
   python tools/analyze_log.py LOG --all-stats     усі блоки stats по порядку (кожна фаза сценарію)
@@ -51,6 +52,34 @@ def split_stats_blocks(lines):
     return blocks
 
 
+OS_STAT = ("tick", "ctx", "i2c_wait")
+
+
+def os_blocks(lines):
+    """ЛР4: блоки звіту ОС — рядки TASK (кожна задача), STACK, HEAP, OS, STAT tick/ctx/i2c_wait."""
+    blocks, cur = [], None
+    for ln in lines:
+        if ln.startswith("TASK "):
+            d = {k: num(v) for k, v in kv(ln).items()}
+            if cur is None or d.get("name") == "ctrl":
+                cur = {"tasks": {}, "stat": {}}
+                blocks.append(cur)
+            cur["tasks"][d.pop("name")] = d
+        elif cur is not None and ln.startswith(("STACK ", "HEAP ", "OS ")):
+            cur[ln.split()[0].lower()] = {k: num(v) for k, v in kv(ln).items()}
+        elif cur is not None and ln.startswith("STAT ") and kv(ln).get("name") in OS_STAT:
+            d = {k: num(v) for k, v in kv(ln).items()}
+            cur["stat"][d.pop("name")] = d
+        elif cur is not None and ln and not ln.startswith("STAT "):
+            cur = None
+    for b in blocks:   # частка CPU кожної задачі у вікні від stats reset (прошивка друкує run_us і window_us)
+        win = b.get("os", {}).get("window_us")
+        for d in b["tasks"].values():
+            if isinstance(win, int) and win >= 1000 and isinstance(d.get("run_us"), int):
+                d.setdefault("cpu_pm", d["run_us"] * 1000 // win)
+    return blocks
+
+
 def trace_events(lines):
     ev = []
     for ln in lines:
@@ -97,6 +126,8 @@ def logcheck(lines):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")   # консоль Windows (cp1251) не має ≤, ±
     a = sys.argv[1:]
     if not a:
         print(__doc__)
@@ -116,6 +147,9 @@ def main():
             "settle_us": summary(pair_latency(ev, "sun", "lock")),
         },
     }
+    osb = os_blocks(lines)
+    if osb:
+        res["os"] = osb if "--all-stats" in a else osb[-1:]
     if "--json" in a:
         print(json.dumps(res, ensure_ascii=False))
         return 0
@@ -132,6 +166,19 @@ def main():
         for k in ("load", "uart", "mem"):
             if k in b:
                 print("  %s %s" % (k.upper(), b[k]))
+    for b in res.get("os", []):
+        print("== os %s" % b.get("os", {}))
+        for name, d in b["tasks"].items():
+            used = d.get("stack_words", 0) - d.get("free_min_words", 0)
+            print("  TASK %-7s prio=%s cpu_pm=%-4s run_us=%-10s stack=%s used_max=%s free_min=%s" % (
+                name, d.get("prio"), d.get("cpu_pm"), d.get("run_us"), d.get("stack_words"), used,
+                d.get("free_min_words")))
+        for k in ("stack", "heap"):   # STACK — ранні збірки ЛР4; далі MSP у рядку HEAP
+            if k in b:
+                print("  %s %s" % (k.upper(), b[k]))
+        for name, d in b["stat"].items():
+            print("  STAT %-8s n=%s min=%s avg=%s max=%s" % (name, d.get("n"), d.get("min_us"), d.get("avg_us"),
+                                                           d.get("max_us")))
     print("== trace", res["trace"])
     return 0
 

@@ -1,0 +1,48 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=5264f8be git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# ЛР4 п. 7.2.2 — переповнення стека: збірка make RTOS_STK_TEST=1 — стек задачі tlm 40 слів, менше за потрібне
+
+# (статично 90 слів: printf рядка телеметрії). З перевіркою (configCHECK_FOR_STACK_OVERFLOW=2) перший же рядок
+
+# телеметрії закінчується «FATAL stack tlm» і зупинкою системи (LD4 світиться). Без перевірки (make RTOS_STK_TEST=1
+
+# RTOS_STACK_CHECK=0) — тихе пошкодження сусідньої пам'яті (TCB задачі oled, виділений перед стеком tlm).
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+tasks
+TASK name=ctrl prio=6 run_us=241130 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=99 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=247141 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5459 stack_words=208 free_min_words=52
+TASK name=log prio=2 run_us=6474 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=2537942 stack_words=160 free_min_words=40
+TASK name=tlm prio=1 run_us=12376 stack_words=40 free_min_words=6
+TASK name=longop prio=1 run_us=142891 stack_words=216 free_min_words=90
+TASK name=IDLE prio=0 run_us=8601627 stack_words=48 free_min_words=36
+HEAP free=352 min_ever_free=352 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=11730 switches=990 window_us=11654013 lock=mutex
+STAT name=tick n=11739 min_us=12 avg_us=22 max_us=42
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=141 min_us=0 avg_us=2569 max_us=16703
+tlm 5
+OK tlm=5
+T t_ms

@@ -1,0 +1,77 @@
+
+hello from STM32 (heliostat LR3, super loop)
+BOOT fw=lr3 build=bf7e7781 git=local sysclk_hz=48000000 boot_ms=6
+ST begin fw=lr3 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# FR-05 — ніч/день: модель сонця з нульовою інтенсивністю (Σb = 0 < 10 %) — NIGHT через 10 с і паркування;
+
+# повернення інтенсивності — DAY через 10 с; коротке затемнення (3 с) переходу не викликає.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+trace clear
+OK trace clear
+EV lock az=1204 el=446
+sun 120 45 0
+OK sun az=120 el=45 pm=0
+sun 120 45
+OK sun az=120 el=45 pm=1000
+sun 120 45 0
+OK sun az=120 el=45 pm=0
+EV night sum=0
+status
+STATUS mode=AUTO night=1 lock=0 tilt=0 az=664 el=900 e_az=0 e_el=0 sum=0 cal=no oled=OK mpu=OK sd=OK log=2 sun=on tlm=0
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV day sum=4000
+status
+STATUS mode=AUTO night=0 lock=0 tilt=0 az=430 el=487 e_az=1000 e_el=-527 sum=4001 cal=no oled=OK mpu=OK sd=OK log=3 sun=on tlm=0
+EV lock az=1218 el=446
+EV lock az=1204 el=446
+trace
+TRACE n=31 lost=0 boot_us=4234936583
+EVT t_us=6343045 name=cdone arg=0
+EVT t_us=6363421 name=lock arg=0
+EVT t_us=9105489 name=rx arg=0
+EVT t_us=9105626 name=cstart arg=0
+EVT t_us=9106094 name=sun arg=1200
+EVT t_us=9108607 name=cdone arg=0
+EVT t_us=11686162 name=rx arg=0
+EVT t_us=11686286 name=cstart arg=0
+EVT t_us=11686729 name=sun arg=1200
+EVT t_us=11689564 name=cdone arg=0
+EVT t_us=14483216 name=rx arg=0
+EVT t_us=14483342 name=cstart arg=0
+EVT t_us=14483811 name=sun arg=1200
+EVT t_us=14486323 name=cdone arg=0
+EVT t_us=25812880 name=night arg=0
+EVT t_us=26771585 name=rx arg=0
+EVT t_us=26812547 name=cstart arg=0
+EVT t_us=26824516 name=cdone arg=0
+EVT t_us=29536581 name=rx arg=0
+EVT t_us=29536637 name=cstart arg=0
+EVT t_us=29537077 name=sun arg=1200
+EVT t_us=29539910 name=cdone arg=0
+EVT t_us=40912748 name=day arg=4000
+EVT t_us=41740658 name=rx arg=0
+EVT t_us=41812516 name=cstart arg=0
+EVT t_us=41825455 name=cdone arg=0
+EVT t_us=43662658 name=lock arg=0
+EVT t_us=43862637 name=unlock arg=0
+EVT t_us=44462627 name=lock arg=0
+EVT t_us=47135264 name=rx arg=0
+EVT t_us=47135387 name=cstart arg=0

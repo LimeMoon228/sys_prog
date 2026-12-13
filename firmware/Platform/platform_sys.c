@@ -1,7 +1,6 @@
 /* Системні сервіси: вимірювання пам'яті (stack painting, лічильник heap у _sbrk), перезапуск,
    генератор тестових натискань кнопки на TIM16 (стенд форми B) */
 
-#include <errno.h>
 #include <stddef.h>
 #include "board.h"
 #include "platform.h"
@@ -15,29 +14,11 @@ extern uint8_t _Min_Heap_Size;
 
 #define STACK_PATTERN 0xDEADBEEFu
 
-static uint8_t *heap_top;
-static uint32_t heap_bytes;
+static const uint32_t heap_bytes = 0;   /* heap бібліотеки C не використовується */
 
-/* Власний _sbrk замість libnosys: те саме, плюс рахує видані байти. newlib-nano викликає його з malloc.
-   used: з -flto посилання з бібліотеки newlib не видно оптимізатору, без атрибута функцію буде викинуто */
-__attribute__((used)) void *_sbrk(ptrdiff_t incr)
-{
-  uint8_t *prev;
-
-  if (heap_top == NULL)
-  {
-    heap_top = &end;
-  }
-  if (heap_top + incr > &end + (uint32_t)(uintptr_t)&_Min_Heap_Size)
-  {
-    errno = ENOMEM;
-    return (void *)-1;
-  }
-  prev = heap_top;
-  heap_top += incr;
-  heap_bytes += (uint32_t)incr;
-  return prev;
-}
+/* ЛР4: власний _sbrk (ЛР3, лічильник виданих heap-байтів) прибрано заради flash: malloc у прошивці не лінкується,
+   тож heap бібліотеки C не використовується (heap_used = 0 за побудовою, як і виміряно в ЛР3). Об'єкти ОС — у
+   власному heap FreeRTOS (команда tasks, рядок HEAP) */
 
 /* Уся вільна RAM між кінцем .bss і поточним SP (крім 64 Б під поточним кадром) заповнюється шаблоном */
 void platform_stack_paint(void)
@@ -85,11 +66,32 @@ static void sys_reset(void *ctx)
 {
   (void)ctx;
   HAL_Delay(5);   /* дати UART дописати відповідь */
+  /* ЛР4: емулятор Wokwi при програмному скиданні не скидає SysTick, NVIC, стан PendSV і CONTROL — тік і перемикання
+     старого запуску приходили на самому початку нового, ще до ініціалізації ядра (зависання після reboot) */
+  SysTick->CTRL = 0u;
+  NVIC->ICER[0] = 0xFFFFFFFFu;
+  SCB->ICSR = SCB_ICSR_PENDSVCLR_Msk | SCB_ICSR_PENDSTCLR_Msk;
+  __set_CONTROL(0u);   /* задача працює на PSP; емулятор не скидає CONTROL — новий запуск стартував би на PSP */
+  __ISB();
   NVIC_SystemReset();
 }
 
 const sys_t plat_sys = { .stack_used = sys_stack_used, .stack_size = sys_stack_size, .heap_used = sys_heap_used,
-                         .timer_wraps = sys_timer_wraps, .reset = sys_reset, .ctx = NULL };
+                         .timer_wraps = sys_timer_wraps, .reset = sys_reset,
+                         .lock = platform_sys_lock, .unlock = platform_sys_unlock,
+                         .res_lock = platform_res_lock, .res_unlock = platform_res_unlock, .ctx = NULL };
+
+/* ЛР4: стеки задач — у heap ОС (.bss), а зафарбована область від кінця .bss до вершини RAM — це стек переривань
+   (MSP): ним користуються main() до старту планувальника і обробники переривань */
+uint32_t platform_msp_used(void)
+{
+  return sys_stack_used(NULL);
+}
+
+uint32_t platform_msp_size(void)
+{
+  return sys_stack_size(NULL);
+}
 
 /* ---------- Генератор натискань (TIM16, 1 тік = 1 мс) ----------
    Переривання по черзі «натискає» (PB2 — вихід 0) і «відпускає» (PB2 — вхід, лінію тримає підтяжка PC13) кнопку.

@@ -9,6 +9,12 @@
 #include <stddef.h>
 
 size_t fmt_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap);
+
+/* Потокове форматування (ЛР4): символи збираються в buf і віддаються flush порціями по size байтів і наприкінці.
+   Довгий рядок не потребує буфера на весь рядок — на ОС такий буфер був би в стеку кожної задачі, що друкує.
+   Повертає кількість виведених символів */
+typedef void (*fmt_flush_t)(void *ctx, const char *s, size_t n);
+size_t fmt_vstream(char *buf, size_t size, fmt_flush_t flush, void *ctx, const char *fmt, va_list ap);
 size_t fmt_snprintf(char *buf, size_t size, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
 #endif /* FMT_H */

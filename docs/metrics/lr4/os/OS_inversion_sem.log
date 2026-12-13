@@ -1,0 +1,127 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=46b44c6d git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# ЛР4 п. 7.2.1 — інверсія пріоритетів. oled (1) тримає шину I2C на весь кадр (~100 мс), imu (4) чекає на шину,
+
+# cli (3) займає процесор: hog 500 sync — старт саме тоді, коли шину тримає oled. З м'ютексом (збірка за
+
+# замовчуванням) успадкування пріоритету підіймає oled до 4 — кадр дограється, imu чекає не довше залишку кадру.
+
+# З двійковим семафором (make RTOS_I2C_SEM=1) oled не отримує процесора до кінця hog — imu чекає ~500 мс
+
+# (необмежена інверсія). Метрики: STAT name=i2c_wait (max), JIT imu (пропущені слоти), trace (hog0/hog1).
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+hog 500 sync
+OK hog ms=500 waited_ms=104
+hog 500 sync
+OK hog ms=500 waited_ms=285
+hog 500 sync
+OK hog ms=500 waited_ms=127
+tasks
+TASK name=ctrl prio=6 run_us=341318 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=278902 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=1565387 stack_words=208 free_min_words=52
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=3169473 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=14647 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=0 stack_words=216 free_min_words=90
+TASK name=IDLE prio=0 run_us=9407829 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=14830 switches=2203 window_us=14755357 lock=sem
+STAT name=tick n=14839 min_us=11 avg_us=23 max_us=57
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=162 min_us=0 avg_us=18854 max_us=598054
+stats
+STATS build=46b44c6d git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=15 min_us=87 avg_us=144075 max_us=799736
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=359 min_us=879 avg_us=889 max_us=925
+STAT name=imu n=163 min_us=1936 avg_us=24122 max_us=599979
+STAT name=oled n=36 min_us=110114 avg_us=152215 max_us=614095
+STAT name=led n=36 min_us=30 avg_us=34 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=360 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=163 min_us=1818 avg_us=24010 max_us=599850
+STAT name=oled_frame n=36 min_us=104485 avg_us=146585 max_us=607776
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=41 min_us=123 avg_us=4905 max_us=8850
+JIT name=ctrl period_us=50000 n=360 min_us=-16 max_us=14 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=354,6,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=163 min_us=-67 max_us=599985 out_of_tol=3 tol_us=2000 missed=15
+HIST name=imu over=15 n=148,12,0,0,0,0,0,0,0,3
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=6 min_us=127 avg_us=370 max_us=1396
+HIST name=lat_cli over=0 n=0,0,5,1,0,0,0,0,0,0
+LOAD last_pm=245 avg_pm=348 min_pm=245 max_pm=674 windows=17
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=0
+TASK name=ctrl prio=6 run_us=418868 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=348889 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=1643962 stack_words=208 free_min_words=44
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=3813688 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=18375 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=212417 stack_words=216 free_min_words=36
+TASK name=IDLE prio=0 run_us=11713980 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=18235 switches=2599 window_us=18107306 lock=sem
+STAT name=tick n=18251 min_us=11 avg_us=23 max_us=57
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=201 min_us=0 avg_us=18007 max_us=598054
+trace
+TRACE n=25 lost=0 boot_us=4234945659
+EVT t_us=15014127 name=cdone arg=0
+EVT t_us=18042586 name=rx arg=0
+EVT t_us=18043982 name=cstart arg=0
+EVT t_us=18152680 name=hog0 arg=500
+EVT t_us=18652739 name=hog1 arg=0
+EVT t_us=18655672 name=cdone arg=0
+EVT t_us=20856609 name=rx arg=0
+EVT t_us=20856798 name=cstart arg=0
+EVT t_us=21152617 name=hog0 arg=500
+EVT t_us=21652680 name=hog1 arg=0
+EVT t_us=21655699 name=cdone arg=0
+EVT t_us=24021476 name=rx arg=0
+EVT t_us=24021661 name=cstart arg=0
+EVT t_us=24152554 name=hog0 arg=500
+EVT t_us=24652615 name=hog1 arg=0
+EVT t_us=24655636 name=cdone arg=0
+EVT t_us=26769066 name=rx arg=0
+EVT t_us=26769193 name=cstart arg=0
+EVT t_us=26870767 name=cdone arg=0
+EVT t_us=29950052 name=rx arg=0
+EVT t_us=29950179 name=cstart arg=0
+EVT t_us=29950732 name=cdone arg=0
+EVT t_us=33347840 name=rx arg=0
+EVT t_us=33347968 name=cstart arg=0
+EVT t_us=33348534 name=cdone arg=0

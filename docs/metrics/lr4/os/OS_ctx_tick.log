@@ -1,0 +1,47 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=fd12e473 git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# ЛР4 п. 6.x — ціна ОС. ctxtest 200: xTaskNotifyGive із cli (3) у btn (5) — час від виклику до першої інструкції btn
+
+# (перемикання контексту з хуком обліку часу задач), 200 вимірів. STAT tick — тривалість обробника SysTick (тік HAL +
+
+# тік ядра) за весь прогін; tasks — частка CPU кожної задачі та IDLE.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+ctxtest 200
+OK
+tasks
+TASK name=ctrl prio=6 run_us=404084 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=22681 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=371272 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=66180 stack_words=208 free_min_words=52
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=3695523 stack_words=160 free_min_words=38
+TASK name=tlm prio=1 run_us=19150 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=0 stack_words=216 free_min_words=90
+TASK name=IDLE prio=0 run_us=12825550 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=17459 switches=2156 window_us=17381925 lock=mutex
+STAT name=tick n=17468 min_us=12 avg_us=22 max_us=56
+STAT name=ctx n=200 min_us=98 avg_us=98 max_us=99
+STAT name=i2c_wait n=210 min_us=0 avg_us=2526 max_us=19249

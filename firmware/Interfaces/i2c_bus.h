@@ -15,6 +15,10 @@ typedef struct {
      Покажчик регістру пристрою має зберігатися між фазами — для MPU-6050 і SSD1306 це так */
   bus_status_t (*write_read)(void *ctx, uint8_t addr7, const uint8_t *wr, size_t wr_len,
                              uint8_t *rd, size_t rd_len);
+  /* ЛР4: утримати шину на кілька транзакцій (кадр OLED). Кожна транзакція й так неподільна; вкладені виклики
+     дозволені. NULL — шина не спільна для задач (без ОС, тести) */
+  void (*lock)(void *ctx);
+  void (*unlock)(void *ctx);
   void *ctx;
 } i2c_bus_t;
 

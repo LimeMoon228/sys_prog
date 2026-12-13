@@ -1,0 +1,87 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=d8025a2a git=local sysclk_hz=48000000 boot_ms=71
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# S1 — простій: увімкнено, подій немає, працюють лише періодичні задачі. Сонце (модель) нерухоме, панель у LOCK.
+
+# Умови: AUTO, OLED 2 Гц повним кадром (oledmode 0), tlm 0, журнал раз на 60 с, без команд і кнопки. Тривалість 60 с.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- вимірювання 60 с ---
+stats
+STATS build=d8025a2a git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=5 min_us=87 avg_us=1902 max_us=4402
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=1209 min_us=879 avg_us=891 max_us=940
+STAT name=imu n=605 min_us=1898 avg_us=3838 max_us=16386
+STAT name=oled n=121 min_us=109509 avg_us=109731 max_us=114562
+STAT name=led n=121 min_us=31 avg_us=35 max_us=37
+STAT name=log n=1 min_us=5705 avg_us=5705 max_us=5705
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=1210 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=605 min_us=1814 avg_us=3742 max_us=16291
+STAT name=oled_frame n=121 min_us=104015 avg_us=104237 max_us=109067
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=1 min_us=5450 avg_us=5450 max_us=5450
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=20 min_us=123 avg_us=4782 max_us=8379
+JIT name=ctrl period_us=50000 n=1210 min_us=-31 max_us=31 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=0,1210,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=605 min_us=-109 max_us=109 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=121,472,12,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=126 avg_us=142 max_us=159
+HIST name=lat_cli over=0 n=0,0,2,0,0,0,0,0,0,0
+LOAD last_pm=243 avg_pm=253 min_pm=243 max_pm=290 windows=57
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=1357791 stack_words=112 free_min_words=26
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=1271739 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=10435 stack_words=208 free_min_words=88
+TASK name=log prio=2 run_us=6073 stack_words=128 free_min_words=44
+TASK name=oled prio=1 run_us=12723766 stack_words=160 free_min_words=40
+TASK name=tlm prio=1 run_us=63942 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=179511 stack_words=216 free_min_words=36
+TASK name=IDLE prio=0 run_us=45041624 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=100 ticks=6071 switches=4502 window_us=60632120 lock=mutex
+STAT name=tick n=6072 min_us=21 avg_us=29 max_us=72
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=728 min_us=0 avg_us=1628 max_us=14502
+trace
+TRACE n=8 lost=0 boot_us=4234945568
+EVT t_us=14176616 name=cdone arg=0
+EVT t_us=60038912 name=wrap arg=1
+EVT t_us=71758890 name=rx arg=0
+EVT t_us=71759016 name=cstart arg=0
+EVT t_us=71759540 name=cdone arg=0
+EVT t_us=74790371 name=rx arg=0
+EVT t_us=74790497 name=cstart arg=0
+EVT t_us=74791026 name=cdone arg=0
+mem
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1

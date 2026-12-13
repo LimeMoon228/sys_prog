@@ -1,0 +1,143 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=fd12e473 git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# ЛР4 п. 7.2.4 — вичерпання черги: evflood 50 — 50 подієвих записів журналу поспіль без очікування. Черга задачі log
+
+# має 8 місць, а запис сектора SD триває ~5 мс: записи понад місткість губляться без блокування відправника —
+
+# лічильник evq_lost (рядок UART у stats), події lost у trace; журнал отримує лише те, що вмістилось у черзі.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+log stat
+LOGSTAT head=1 oldest=0 count=1 sectors=64 base_lba=16318 period_s=60 errors=0 lost=0
+evflood 50
+OK evflood n=50 lost=42
+evflood 4
+OK evflood n=4 lost=0
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=7 min_us=1026 avg_us=5751 max_us=14654
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=295 min_us=879 avg_us=889 max_us=893
+STAT name=imu n=147 min_us=1941 avg_us=5195 max_us=45531
+STAT name=oled n=30 min_us=110130 avg_us=111279 max_us=138972
+STAT name=led n=29 min_us=30 avg_us=34 max_us=37
+STAT name=log n=12 min_us=5771 avg_us=6179 max_us=9120
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=296 min_us=266 avg_us=266 max_us=270
+STAT name=mpu_read n=148 min_us=1856 avg_us=5073 max_us=45435
+STAT name=oled_frame n=30 min_us=104594 avg_us=105613 max_us=133322
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=12 min_us=5616 avg_us=6019 max_us=8966
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=26 min_us=123 avg_us=4302 max_us=9799
+JIT name=ctrl period_us=50000 n=295 min_us=-5 max_us=3 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=296,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=147 min_us=-68 max_us=62 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=133,14,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=5 min_us=130 avg_us=1758 max_us=8078
+HIST name=lat_cli over=0 n=0,0,4,0,0,1,0,0,0,0
+LOAD last_pm=292 avg_pm=267 min_pm=245 max_pm=315 windows=14
+UART rx_drop=0 evq_lost=42 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=0
+TASK name=ctrl prio=6 run_us=345896 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=317941 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=40557 stack_words=208 free_min_words=46
+TASK name=log prio=2 run_us=71492 stack_words=128 free_min_words=58
+TASK name=oled prio=1 run_us=3167498 stack_words=160 free_min_words=40
+TASK name=tlm prio=1 run_us=16388 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=194448 stack_words=216 free_min_words=36
+TASK name=IDLE prio=0 run_us=10750371 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=14945 switches=1175 window_us=14871138 lock=mutex
+STAT name=tick n=14957 min_us=11 avg_us=22 max_us=58
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=180 min_us=0 avg_us=2675 max_us=43629
+trace
+TRACE n=58 lost=0 boot_us=4234945661
+EVT t_us=15762820 name=cdone arg=0
+EVT t_us=18885456 name=rx arg=0
+EVT t_us=18885633 name=cstart arg=0
+EVT t_us=18895941 name=cdone arg=0
+EVT t_us=22002356 name=rx arg=0
+EVT t_us=22002568 name=cstart arg=0
+EVT t_us=22004755 name=loglost arg=11
+EVT t_us=22004964 name=loglost arg=11
+EVT t_us=22005173 name=loglost arg=11
+EVT t_us=22005383 name=loglost arg=11
+EVT t_us=22005625 name=loglost arg=11
+EVT t_us=22005835 name=loglost arg=11
+EVT t_us=22006044 name=loglost arg=11
+EVT t_us=22006253 name=loglost arg=11
+EVT t_us=22006462 name=loglost arg=11
+EVT t_us=22006710 name=loglost arg=11
+EVT t_us=22006920 name=loglost arg=11
+EVT t_us=22007129 name=loglost arg=11
+EVT t_us=22007338 name=loglost arg=11
+EVT t_us=22007585 name=loglost arg=11
+EVT t_us=22007795 name=loglost arg=11
+EVT t_us=22008004 name=loglost arg=11
+EVT t_us=22008213 name=loglost arg=11
+EVT t_us=22008422 name=loglost arg=11
+EVT t_us=22008665 name=loglost arg=11
+EVT t_us=22008874 name=loglost arg=11
+EVT t_us=22009084 name=loglost arg=11
+EVT t_us=22009293 name=loglost arg=11
+EVT t_us=22009535 name=loglost arg=11
+EVT t_us=22009744 name=loglost arg=11
+EVT t_us=22009954 name=loglost arg=11
+EVT t_us=22010163 name=loglost arg=11
+EVT t_us=22010372 name=loglost arg=11
+EVT t_us=22010620 name=loglost arg=11
+EVT t_us=22010833 name=loglost arg=11
+EVT t_us=22011042 name=loglost arg=11
+EVT t_us=22011252 name=loglost arg=11
+EVT t_us=22011461 name=loglost arg=11
+EVT t_us=22011709 name=loglost arg=11
+EVT t_us=22011918 name=loglost arg=11
+EVT t_us=22012127 name=loglost arg=11
+EVT t_us=22012336 name=loglost arg=11
+EVT t_us=22012579 name=loglost arg=11
+EVT t_us=22012788 name=loglost arg=11
+EVT t_us=22012997 name=loglost arg=11
+EVT t_us=22013207 name=loglost arg=11
+EVT t_us=22013416 name=loglost arg=11
+EVT t_us=22013658 name=loglost arg=11
+EVT t_us=22016222 name=cdone arg=0
+EVT t_us=25168793 name=rx arg=0
+EVT t_us=25168988 name=cstart arg=0
+EVT t_us=25172626 name=cdone arg=0
+EVT t_us=27284962 name=rx arg=0
+EVT t_us=27285092 name=cstart arg=0
+EVT t_us=27285668 name=cdone arg=0
+EVT t_us=30734721 name=rx arg=0
+EVT t_us=30734901 name=cstart arg=0
+EVT t_us=30735458 name=cdone arg=0
+log stat
+LOGSTAT head=13 oldest=0 count=13 sectors=64 base_lba=16318 period_s=60 errors=0 lost=42

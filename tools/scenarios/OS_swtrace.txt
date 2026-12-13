@@ -1,0 +1,15 @@
+# ЛР4 п. 10 — хронологія задач у фрагменті S3: перемикання контексту (хук traceTASK_SWITCHED_IN) пишуться в буфер
+# trace (128 подій ≈ 1–2 с) під час log dump (longop), телеметрії, натискань від генератора і команди status.
+# Розбір у діаграму Ганта: tools/task_gantt.py
+sun 100 40@6
+log test 600@6
+tlm 2@1
+trace clear
+stim 6 150 3@1
+swtrace on@0.2
+log dump@0.4
+status@0.4
+swtrace off@0.1
+waitfor OK dump@60
+tlm 0@1
+trace

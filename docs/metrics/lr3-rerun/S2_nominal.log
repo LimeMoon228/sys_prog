@@ -1,0 +1,376 @@
+
+hello from STM32 (heliostat LR3, super loop)
+BOOT fw=lr3 build=bf7e7781 git=local sysclk_hz=48000000 boot_ms=6
+ST begin fw=lr3 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# S2 — номінальний режим (PRD): сонце рухається кроками по 2° кожні 10 с, телеметрія 1 Гц, журнал кожні 10 с,
+
+# рідкісні команди status, 4 натискання кнопки. Тривалість ~120 с.
+sun 100 40
+OK sun az=100 el=40 pm=1000
+EV lock az=1003 el=382
+EV lock az=1003 el=396
+cfg logp 10
+OK cfg logp=10
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+tlm 1
+OK tlm=1
+T t_ms=16319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=235
+T t_ms=17319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=248
+T t_ms=18319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=19319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=20320 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=21319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=250
+T t_ms=22319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=23319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=24319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=25319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=26319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=27319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=28319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=29319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=30320 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=31319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=250
+T t_ms=32319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=33319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=34319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=35319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=36319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=37319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=38319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=39319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=40320 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=41319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=250
+T t_ms=42319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=43319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=44319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=45319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=46319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=47319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=48319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=49319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=50320 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=51319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=250
+T t_ms=52319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=53319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=54319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=55319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=56319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=57319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=58319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=59319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=60321 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=61319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=251
+T t_ms=62319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=63319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=64319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=65319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=66319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=67319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=68319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=69319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=70321 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=71319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=251
+T t_ms=72319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=73319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=74319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-10 e_el=13 sum=3998 raw=514,514,514,514 load_pm=247
+
+# --- вимірювання ---
+sun 102 41
+OK sun az=102 el=41 pm=1000
+T t_ms=75319 mode=AUTO night=0 lock=1 az=1003 el=396 e_az=-2 e_el=17 sum=3999 raw=514,514,514,514 load_pm=246
+EV lock az=1015 el=405
+T t_ms=76319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=23 e_el=20 sum=4000 raw=514,514,514,514 load_pm=251
+T t_ms=77319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=78319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=79319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=80320 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=81319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=252
+T t_ms=82319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=83319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=84319 mode=AUTO night=0 lock=1 az=1015 el=405 e_az=16 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+sun 104 42
+OK sun az=104 el=42 pm=1000
+T t_ms=85319 mode=AUTO night=0 lock=0 az=1028 el=411 e_az=68 e_el=44 sum=4000 raw=514,514,514,514 load_pm=251
+EV lock az=1037 el=415
+T t_ms=86319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=87319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=88319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=89319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=90320 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=91319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=252
+T t_ms=92319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=93319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=94319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+status
+STATUS mode=AUTO night=0 lock=1 tilt=0 az=1037 el=415 e_az=10 e_el=16 sum=3998 cal=no oled=OK mpu=OK sd=OK log=10 sun=on tlm=1
+T t_ms=95319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=260
+T t_ms=96319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=97319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=98319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=99319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=100320 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=101319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=252
+T t_ms=102319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=103319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+sun 106 43
+OK sun az=106 el=43 pm=1000
+T t_ms=104319 mode=AUTO night=0 lock=1 az=1037 el=415 e_az=18 e_el=20 sum=3999 raw=514,514,514,514 load_pm=247
+EV lock az=1056 el=425
+T t_ms=105319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=20 e_el=20 sum=3999 raw=514,514,514,514 load_pm=251
+T t_ms=106319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=107319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=108319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=109319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=110320 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=111319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=252
+T t_ms=112319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=113319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+stim 4 150 11
+OK stim n=4 press_ms=150 seed=11
+EV mode=HOLD cause=btn
+T t_ms=114325 mode=HOLD night=0 lock=0 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=251
+EV mode=AUTO cause=btn
+EV lock az=1056 el=425
+T t_ms=115319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=254
+T t_ms=116319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=256
+EV mode=HOLD cause=btn
+T t_ms=117319 mode=HOLD night=0 lock=0 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=254
+EV mode=AUTO cause=btn
+EV lock az=1056 el=425
+T t_ms=118319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=256
+T t_ms=119319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=120321 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=121319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=251
+T t_ms=122319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=248
+sun 108 44
+OK sun az=108 el=44 pm=1000
+T t_ms=123319 mode=AUTO night=0 lock=1 az=1056 el=425 e_az=22 e_el=21 sum=4000 raw=514,514,514,514 load_pm=247
+EV lock az=1077 el=435
+T t_ms=124319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=21 e_el=21 sum=4000 raw=514,514,514,514 load_pm=251
+T t_ms=125319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=126319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=127319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=128319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=129319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=130320 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=131319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=250
+T t_ms=132319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+status
+STATUS mode=AUTO night=0 lock=1 tilt=0 az=1077 el=435 e_az=10 e_el=16 sum=3998 cal=no oled=OK mpu=OK sd=OK log=18 sun=on tlm=1
+T t_ms=133319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=259
+T t_ms=134319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=135319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=136319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=137319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=138319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=246
+T t_ms=139319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=140320 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=141319 mode=AUTO night=0 lock=1 az=1077 el=435 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=252
+sun 110 45
+OK sun az=110 el=45 pm=1000
+T t_ms=142319 mode=AUTO night=0 lock=0 az=1089 el=441 e_az=64 e_el=44 sum=4000 raw=514,514,514,514 load_pm=251
+EV lock az=1096 el=445
+T t_ms=143319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=144319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=145319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=146319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=147319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=148319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=149319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=150320 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+sun 112 46
+OK sun az=112 el=46 pm=1000
+T t_ms=151319 mode=AUTO night=0 lock=1 az=1096 el=445 e_az=22 e_el=21 sum=4000 raw=514,514,514,514 load_pm=252
+EV lock az=1117 el=455
+T t_ms=152319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=21 e_el=21 sum=4000 raw=514,514,514,514 load_pm=251
+T t_ms=153319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=154319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=155319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=156319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=157319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=158319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=159319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=160321 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+status
+STATUS mode=AUTO night=0 lock=1 tilt=0 az=1117 el=455 e_az=10 e_el=16 sum=3998 cal=no oled=OK mpu=OK sd=OK log=21 sun=on tlm=1
+T t_ms=161319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=264
+T t_ms=162319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=163319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=164319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=165319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=166319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=167319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=168319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+sT t_ms=169319 mode=AUTO night=0 lock=1 az=1117 el=455 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+un 114 47
+OK sun az=114 el=47 pm=1000
+EV lock az=1136 el=465
+T t_ms=170320 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=29 e_el=25 sum=4000 raw=514,514,514,514 load_pm=251
+T t_ms=171319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=255
+T t_ms=172319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=173319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=174319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=175319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=176319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=177319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=178319 mode=AUTO night=0 lock=1 az=1136 el=465 e_az=13 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+sun 116 48
+OK sun az=116 el=48 pm=1000
+T t_ms=179319 mode=AUTO night=0 lock=0 az=1152 el=473 e_az=56 e_el=38 sum=4000 raw=514,514,514,514 load_pm=251
+EV lock az=1157 el=475
+T t_ms=180321 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=249
+T t_ms=181319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=251
+T t_ms=182319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=183319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=184319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=185319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=186319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+T t_ms=187319 mode=AUTO night=0 lock=1 az=1157 el=475 e_az=10 e_el=16 sum=3998 raw=514,514,514,514 load_pm=247
+tlm 0
+OK tlm=0
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=31 min_us=33 avg_us=2776 max_us=13123
+STAT name=btn n=8 min_us=51 avg_us=1226 max_us=2410
+STAT name=ctrl n=2868 min_us=693 avg_us=746 max_us=3094
+STAT name=imu n=1779 min_us=1777 avg_us=1795 max_us=1819
+STAT name=oled n=357 min_us=102478 avg_us=102973 max_us=103088
+STAT name=led n=354 min_us=29 avg_us=35 max_us=37
+STAT name=log n=21 min_us=5356 avg_us=5411 max_us=5490
+STAT name=tlm n=172 min_us=11121 avg_us=11215 max_us=11245
+STAT name=loop_period n=594299 min_us=195 avg_us=300 max_us=119888
+STAT name=loop_exec n=594300 min_us=173 avg_us=280 max_us=119869
+STAT name=adc4 n=2868 min_us=149 avg_us=150 max_us=155
+STAT name=mpu_read n=1779 min_us=1721 avg_us=1722 max_us=1726
+STAT name=oled_frame n=357 min_us=100335 avg_us=100846 max_us=100945
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=21 min_us=5320 avg_us=5327 max_us=5393
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=235 min_us=103 avg_us=7953 max_us=11243
+JIT name=ctrl period_us=50000 n=2867 min_us=-880 max_us=116903 out_of_tol=363 tol_us=2000 missed=674
+HIST name=ctrl over=674 n=267,1221,1016,0,6,0,0,0,40,317
+JIT name=imu period_us=100000 n=1778 min_us=-98034 max_us=111373 out_of_tol=711 tol_us=2000 missed=9
+HIST name=imu over=9 n=15,717,327,8,2,4,0,0,696,9
+STAT name=lat_btn n=4 min_us=131 avg_us=18841 max_us=74849
+HIST name=lat_btn over=0 n=0,0,3,0,0,0,0,0,1,0
+STAT name=lat_cli n=16 min_us=67 avg_us=7211 max_us=49384
+HIST name=lat_cli over=0 n=0,2,11,0,0,0,0,3,0,0
+LOAD last_pm=235 avg_pm=247 min_pm=235 max_pm=264 windows=178
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=816 stack_region=6936 heap_used=0 us_wraps=1
+trace
+TRACE n=91 lost=0 boot_us=4234936583
+EVT t_us=13618022 name=cdone arg=0
+EVT t_us=16263349 name=rx arg=0
+EVT t_us=16312733 name=cstart arg=0
+EVT t_us=16313950 name=cdone arg=0
+EVT t_us=60030937 name=wrap arg=1
+EVT t_us=75180348 name=rx arg=0
+EVT t_us=75180533 name=cstart arg=0
+EVT t_us=75180975 name=sun arg=1020
+EVT t_us=75183809 name=cdone arg=0
+EVT t_us=75512143 name=unlock arg=0
+EVT t_us=76112036 name=lock arg=0
+EVT t_us=84772718 name=rx arg=0
+EVT t_us=84812171 name=cstart arg=0
+EVT t_us=84812623 name=sun arg=1040
+EVT t_us=84815454 name=cdone arg=0
+EVT t_us=84865852 name=unlock arg=0
+EVT t_us=85661847 name=lock arg=0
+EVT t_us=94614929 name=rx arg=0
+EVT t_us=94615091 name=cstart arg=0
+EVT t_us=94627792 name=cdone arg=0
+EVT t_us=104172754 name=rx arg=0
+EVT t_us=104172935 name=cstart arg=0
+EVT t_us=104173377 name=sun arg=1060
+EVT t_us=104176210 name=cdone arg=0
+EVT t_us=104411563 name=unlock arg=0
+EVT t_us=105111361 name=lock arg=0
+EVT t_us=113597211 name=rx arg=0
+EVT t_us=113597376 name=cstart arg=0
+EVT t_us=113601120 name=cdone arg=0
+EVT t_us=114085883 name=bdown arg=0
+EVT t_us=114235908 name=bup arg=0
+EVT t_us=114310757 name=breact arg=1
+EVT t_us=114310814 name=mode arg=1
+EVT t_us=114964975 name=bdown arg=0
+EVT t_us=115115000 name=bup arg=0
+EVT t_us=115115131 name=breact arg=1
+EVT t_us=115115176 name=mode arg=0
+EVT t_us=115161222 name=lock arg=0
+EVT t_us=116308066 name=bdown arg=0
+EVT t_us=116458091 name=bup arg=0
+EVT t_us=116458341 name=breact arg=1
+EVT t_us=116458388 name=mode arg=1
+EVT t_us=117475162 name=bdown arg=0
+EVT t_us=117625187 name=bup arg=0
+EVT t_us=117625322 name=breact arg=1
+EVT t_us=117625368 name=mode arg=0
+EVT t_us=117661174 name=lock arg=0
+EVT t_us=123204503 name=rx arg=0
+EVT t_us=123204647 name=cstart arg=0
+EVT t_us=123205089 name=sun arg=1080
+EVT t_us=123207923 name=cdone arg=0
+EVT t_us=123412069 name=unlock arg=0
+EVT t_us=124160982 name=lock arg=0
+EVT t_us=132560824 name=rx arg=0
+EVT t_us=132560993 name=cstart arg=0
+EVT t_us=132573696 name=cdone arg=0
+EVT t_us=141786334 name=rx arg=0
+EVT t_us=141810882 name=cstart arg=0
+EVT t_us=141811334 name=sun arg=1100
+EVT t_us=141814167 name=cdone arg=0
+EVT t_us=141914713 name=unlock arg=0
+EVT t_us=142610580 name=lock arg=0
+EVT t_us=151195184 name=rx arg=0
+EVT t_us=151195301 name=cstart arg=0
+EVT t_us=151195744 name=sun arg=1120
+EVT t_us=151198576 name=cdone arg=0
+EVT t_us=151410534 name=unlock arg=0
+EVT t_us=152160515 name=lock arg=0
+EVT t_us=160400182 name=rx arg=0
+EVT t_us=160400369 name=cstart arg=0
+EVT t_us=160413075 name=cdone arg=0
+EVT t_us=169325071 name=rx arg=0
+EVT t_us=169325298 name=cstart arg=0
+EVT t_us=169325740 name=sun arg=1140
+EVT t_us=169328573 name=cdone arg=0
+EVT t_us=169460226 name=unlock arg=0
+EVT t_us=170160058 name=lock arg=0
+EVT t_us=178601051 name=rx arg=0
+EVT t_us=178601204 name=cstart arg=0
+EVT t_us=178601645 name=sun arg=1160
+EVT t_us=178604478 name=cdone arg=0
+EVT t_us=178810134 name=unlock arg=0
+EVT t_us=179559816 name=lock arg=0
+EVT t_us=187607361 name=rx arg=0
+EVT t_us=187607428 name=cstart arg=0
+EVT t_us=187608634 name=cdone arg=0
+EVT t_us=189588537 name=rx arg=0
+EVT t_us=189588634 name=cstart arg=0
+EVT t_us=189765053 name=cdone arg=0
+EVT t_us=192402118 name=rx arg=0
+EVT t_us=192402252 name=cstart arg=0
+mem
+MEM stack_used=816 stack_region=6936 heap_used=0 us_wraps=1
+log stat
+LOGSTAT head=24 oldest=0 count=24 sectors=64 base_lba=16318 period_s=10 errors=0 lost=0

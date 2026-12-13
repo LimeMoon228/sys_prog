@@ -1,0 +1,602 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=fd12e473 git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# 6.2.5 — пошук точки зламу. А: частота оновлення OLED повним кадром 2 -> 10 Гц. Б: період керування 50 -> 5 мс
+
+# при порційному OLED. Кожен крок 10 с, статистика після кожного.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+
+# --- А: OLED повним кадром ---
+cfg oled 500
+OK cfg oled=500
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=1073 avg_us=2621 max_us=4169
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=200 min_us=880 avg_us=889 max_us=893
+STAT name=imu n=100 min_us=1941 avg_us=4927 max_us=16895
+STAT name=oled n=20 min_us=110130 avg_us=110136 max_us=110195
+STAT name=led n=21 min_us=30 avg_us=33 max_us=36
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=201 min_us=266 avg_us=266 max_us=270
+STAT name=mpu_read n=100 min_us=1856 avg_us=4827 max_us=16802
+STAT name=oled_frame n=20 min_us=104595 avg_us=104601 max_us=104660
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=4993 max_us=8463
+JIT name=ctrl period_us=50000 n=201 min_us=-5 max_us=3 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=201,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=100 min_us=-67 max_us=61 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=92,8,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=132 avg_us=132 max_us=132
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=248 avg_pm=258 min_pm=245 max_pm=292 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=0
+TASK name=ctrl prio=6 run_us=235507 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=217568 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5673 stack_words=208 free_min_words=38
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=2133181 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11220 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=209501 stack_words=216 free_min_words=30
+TASK name=IDLE prio=0 run_us=7425543 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10353 switches=897 window_us=10162623 lock=mutex
+STAT name=tick n=10361 min_us=12 avg_us=22 max_us=45
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=124 min_us=0 avg_us=2933 max_us=62923
+cfg oled 300
+OK cfg oled=300
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=300 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=1068 avg_us=2605 max_us=4143
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=203 min_us=879 avg_us=889 max_us=893
+STAT name=imu n=102 min_us=1946 avg_us=6912 max_us=16895
+STAT name=oled n=34 min_us=110075 avg_us=110145 max_us=110243
+STAT name=led n=20 min_us=35 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=204 min_us=266 avg_us=266 max_us=267
+STAT name=mpu_read n=102 min_us=1857 avg_us=6810 max_us=16802
+STAT name=oled_frame n=34 min_us=104504 avg_us=104609 max_us=104709
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=5005 max_us=8493
+JIT name=ctrl period_us=50000 n=204 min_us=-3 max_us=0 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=204,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=102 min_us=-70 max_us=65 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=91,11,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=129 avg_us=129 max_us=129
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=433 avg_pm=403 min_pm=362 max_pm=451 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=0
+TASK name=ctrl prio=6 run_us=241682 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=224820 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5643 stack_words=208 free_min_words=38
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=3696576 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11423 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=176292 stack_words=216 free_min_words=30
+TASK name=IDLE prio=0 run_us=6054188 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10470 switches=965 window_us=10393532 lock=mutex
+STAT name=tick n=10479 min_us=12 avg_us=22 max_us=42
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=140 min_us=0 avg_us=4089 max_us=62969
+cfg oled 200
+OK cfg oled=200
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=200 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=1085 avg_us=2563 max_us=4042
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=199 min_us=879 avg_us=889 max_us=894
+STAT name=imu n=99 min_us=1941 avg_us=9323 max_us=16988
+STAT name=oled n=50 min_us=110131 avg_us=110238 max_us=114598
+STAT name=led n=20 min_us=35 avg_us=36 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=201 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=100 min_us=1857 avg_us=9729 max_us=60438
+STAT name=oled_frame n=50 min_us=104594 avg_us=105489 max_us=148321
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=11228 max_us=67916
+JIT name=ctrl period_us=50000 n=201 min_us=-3 max_us=1 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=202,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=100 min_us=-69 max_us=64 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=92,8,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=184 avg_us=184 max_us=184
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=564 avg_pm=572 min_pm=548 max_pm=594 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=0
+TASK name=ctrl prio=6 run_us=239441 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=225957 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5529 stack_words=208 free_min_words=38
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=66
+TASK name=oled prio=1 run_us=5420591 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11409 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=211057 stack_words=216 free_min_words=28
+TASK name=IDLE prio=0 run_us=4253998 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10471 switches=1198 window_us=10284090 lock=mutex
+STAT name=tick n=10483 min_us=12 avg_us=22 max_us=42
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=158 min_us=0 avg_us=5812 max_us=63016
+cfg oled 150
+OK cfg oled=150
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=150 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=1088 avg_us=3280 max_us=5472
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=200 min_us=880 avg_us=889 max_us=893
+STAT name=imu n=100 min_us=1950 avg_us=28477 max_us=66879
+STAT name=oled n=68 min_us=110130 avg_us=110544 max_us=132189
+STAT name=led n=20 min_us=35 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=203 min_us=266 avg_us=266 max_us=270
+STAT name=mpu_read n=102 min_us=1857 avg_us=28697 max_us=88654
+STAT name=oled_frame n=68 min_us=104593 avg_us=104960 max_us=123372
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=17692 max_us=101395
+JIT name=ctrl period_us=50000 n=205 min_us=-3 max_us=1 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=205,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=103 min_us=-68 max_us=64 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=93,11,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=181 avg_us=181 max_us=181
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=868 avg_pm=762 min_pm=750 max_pm=868 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=246152 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=236267 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5154 stack_words=208 free_min_words=38
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=7575901 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11781 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=213404 stack_words=216 free_min_words=28
+TASK name=IDLE prio=0 run_us=2493963 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10918 switches=1428 window_us=10615607 lock=mutex
+STAT name=tick n=10934 min_us=12 avg_us=22 max_us=42
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=183 min_us=0 avg_us=17529 max_us=91605
+cfg oled 120
+OK cfg oled=120
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=120 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=88 avg_us=1725 max_us=4092
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=201 min_us=879 avg_us=889 max_us=893
+STAT name=imu n=101 min_us=1935 avg_us=48389 max_us=104247
+STAT name=oled n=84 min_us=110129 avg_us=110643 max_us=119709
+STAT name=led n=20 min_us=35 avg_us=36 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=204 min_us=266 avg_us=266 max_us=267
+STAT name=mpu_read n=102 min_us=1832 avg_us=48453 max_us=104153
+STAT name=oled_frame n=86 min_us=104594 avg_us=105461 max_us=149520
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=25047 max_us=126722
+JIT name=ctrl period_us=50000 n=207 min_us=-5 max_us=3 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=207,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=103 min_us=-4367 max_us=4364 out_of_tol=2 tol_us=2000 missed=0
+HIST name=imu over=0 n=91,11,0,0,2,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=179 avg_us=179 max_us=179
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=961 avg_pm=931 min_pm=925 max_pm=961 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=248375 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=241424 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5754 stack_words=208 free_min_words=38
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=9364539 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11610 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=189381 stack_words=216 free_min_words=28
+TASK name=IDLE prio=0 run_us=719630 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10834 switches=1459 window_us=10673256 lock=mutex
+STAT name=tick n=10843 min_us=12 avg_us=22 max_us=42
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=197 min_us=0 avg_us=25672 max_us=102346
+cfg oled 100
+OK cfg oled=100
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=100 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=120 avg_us=1738 max_us=4098
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=196 min_us=879 avg_us=889 max_us=929
+STAT name=imu n=98 min_us=1929 avg_us=47080 max_us=106435
+STAT name=oled n=82 min_us=110082 avg_us=110826 max_us=114498
+STAT name=led n=20 min_us=35 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=197 min_us=266 avg_us=266 max_us=300
+STAT name=mpu_read n=99 min_us=1824 avg_us=46527 max_us=106342
+STAT name=oled_frame n=81 min_us=104433 avg_us=104782 max_us=107445
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=8743 max_us=72847
+JIT name=ctrl period_us=50000 n=197 min_us=-1083 max_us=1081 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=189,0,6,2,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=98 min_us=-6556 max_us=6553 out_of_tol=8 tol_us=2000 missed=0
+HIST name=imu over=0 n=77,11,2,2,6,3,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=160 avg_us=160 max_us=160
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=910 avg_pm=919 min_pm=905 max_pm=1000 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=239021 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=231602 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5726 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=8879272 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=10821 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=195133 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=759971 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10362 switches=1055 window_us=10286920 lock=mutex
+STAT name=tick n=10372 min_us=11 avg_us=22 max_us=57
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=188 min_us=0 avg_us=24897 max_us=104535
+cfg oled 500
+OK cfg oled=500
+
+# --- Б: порційний OLED, період керування ---
+cfg oledmode 1
+OK cfg oledmode=1
+cfg ctrl 50
+OK cfg ctrl=50
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=121 avg_us=1778 max_us=4236
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=203 min_us=879 avg_us=889 max_us=894
+STAT name=imu n=102 min_us=1950 avg_us=3143 max_us=13850
+STAT name=oled n=188 min_us=3293 avg_us=13547 max_us=28254
+STAT name=led n=20 min_us=34 avg_us=36 max_us=38
+STAT name=log n=1 min_us=9217 avg_us=9217 max_us=9217
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=205 min_us=266 avg_us=266 max_us=270
+STAT name=mpu_read n=102 min_us=1856 avg_us=3049 max_us=13757
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=168 min_us=13421 avg_us=14246 max_us=28114
+STAT name=sd_write n=1 min_us=8966 avg_us=8966 max_us=8966
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=7934 max_us=26412
+JIT name=ctrl period_us=50000 n=205 min_us=-3 max_us=1 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=205,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=102 min_us=-66 max_us=62 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=94,8,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=158 avg_us=158 max_us=158
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=262 avg_pm=275 min_pm=260 max_pm=307 windows=9
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=240714 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=223621 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5917 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=6309 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2377112 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11389 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=184801 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=7308202 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10409 switches=931 window_us=10333200 lock=mutex
+STAT name=tick n=10418 min_us=12 avg_us=22 max_us=46
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=272 min_us=0 avg_us=474 max_us=11926
+cfg ctrl 20
+OK cfg ctrl=20
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=20 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=88 avg_us=1747 max_us=4175
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=508 min_us=873 avg_us=883 max_us=919
+STAT name=imu n=101 min_us=1950 avg_us=3789 max_us=8856
+STAT name=oled n=187 min_us=3293 avg_us=14013 max_us=29766
+STAT name=led n=20 min_us=35 avg_us=35 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=513 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=102 min_us=1857 avg_us=3786 max_us=12995
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=168 min_us=13421 avg_us=14864 max_us=30291
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=9410 max_us=26874
+JIT name=ctrl period_us=20000 n=514 min_us=-36 max_us=34 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=513,2,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=102 min_us=-69 max_us=65 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=98,4,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=159 avg_us=159 max_us=159
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=321 avg_pm=313 min_pm=302 max_pm=321 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=596058 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=225682 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5919 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2384477 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11394 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=208736 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=6999739 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10458 switches=1599 window_us=10379906 lock=mutex
+STAT name=tick n=10467 min_us=11 avg_us=22 max_us=49
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=272 min_us=0 avg_us=752 max_us=11188
+cfg ctrl 15
+OK cfg ctrl=15
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=15 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=88 avg_us=1736 max_us=4122
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=666 min_us=873 avg_us=883 max_us=921
+STAT name=imu n=99 min_us=1946 avg_us=4626 max_us=12376
+STAT name=oled n=180 min_us=3293 avg_us=14146 max_us=18642
+STAT name=led n=20 min_us=35 avg_us=36 max_us=37
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=668 min_us=266 avg_us=266 max_us=270
+STAT name=mpu_read n=100 min_us=1823 avg_us=4489 max_us=12282
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=160 min_us=13422 avg_us=14722 max_us=15168
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=5472 max_us=9758
+JIT name=ctrl period_us=15000 n=670 min_us=-465 max_us=465 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=645,12,14,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=99 min_us=-158 max_us=154 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=33,0,66,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=180 avg_us=180 max_us=180
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=410 avg_pm=333 min_pm=325 max_pm=410 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=774401 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=219582 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5726 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2270128 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11067 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=207321 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=6700883 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10222 switches=1857 window_us=10140393 lock=mutex
+STAT name=tick n=10230 min_us=11 avg_us=23 max_us=57
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=262 min_us=0 avg_us=1006 max_us=10475
+cfg ctrl 12
+OK cfg ctrl=12
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=12 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=2 min_us=1069 avg_us=2608 max_us=4147
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=848 min_us=873 avg_us=883 max_us=924
+STAT name=imu n=102 min_us=1941 avg_us=5136 max_us=15196
+STAT name=oled n=180 min_us=3293 avg_us=14498 max_us=18643
+STAT name=led n=20 min_us=36 avg_us=36 max_us=38
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=851 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=102 min_us=1823 avg_us=5026 max_us=15099
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=160 min_us=14664 avg_us=15117 max_us=16218
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=5552 max_us=8472
+JIT name=ctrl period_us=12000 n=854 min_us=-1463 max_us=1462 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=841,0,0,16,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=102 min_us=-224 max_us=220 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=34,0,68,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=163 avg_us=163 max_us=163
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=347 avg_pm=345 min_pm=344 max_pm=347 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=996257 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=226511 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5647 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2399524 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11503 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=207376 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=6662551 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10550 switches=2417 window_us=10432763 lock=mutex
+STAT name=tick n=10559 min_us=12 avg_us=23 max_us=45
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=274 min_us=0 avg_us=1237 max_us=13270
+cfg ctrl 10
+OK cfg ctrl=10
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=10 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=87 avg_us=1706 max_us=4087
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=1003 min_us=873 avg_us=884 max_us=922
+STAT name=imu n=101 min_us=1950 avg_us=3110 max_us=9198
+STAT name=oled n=181 min_us=4500 avg_us=15078 max_us=28831
+STAT name=led n=20 min_us=35 avg_us=36 max_us=38
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=1011 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=101 min_us=1823 avg_us=2996 max_us=9104
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=163 min_us=14663 avg_us=15746 max_us=31408
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=123 avg_us=9037 max_us=19937
+JIT name=ctrl period_us=10000 n=1014 min_us=-431 max_us=430 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=975,0,40,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=101 min_us=-3 max_us=-1 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=101,0,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=127 avg_us=127 max_us=127
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=413 avg_pm=371 min_pm=362 max_pm=413 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=1173159 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=224581 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=5699 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2313994 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11285 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=210896 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=6340883 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10310 switches=2583 window_us=10228987 lock=mutex
+STAT name=tick n=10322 min_us=11 avg_us=23 max_us=45
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=266 min_us=0 avg_us=377 max_us=7271
+cfg ctrl 5
+OK cfg ctrl=5
+stats reset
+OK stats reset
+stats
+STATS build=fd12e473 git=local ctrl_ms=5 oled_ms=500 oledmode=1 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=87 avg_us=2021 max_us=5026
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=2004 min_us=873 avg_us=882 max_us=948
+STAT name=imu n=101 min_us=1941 avg_us=6472 max_us=18717
+STAT name=oled n=180 min_us=4500 avg_us=17129 max_us=21967
+STAT name=led n=20 min_us=36 avg_us=36 max_us=38
+STAT name=log n=0 min_us=0 avg_us=0 max_us=0
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=2014 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=101 min_us=1856 avg_us=6378 max_us=18623
+STAT name=oled_frame n=0 min_us=0 avg_us=0 max_us=0
+STAT name=oled_page n=160 min_us=17000 avg_us=17889 max_us=18535
+STAT name=sd_write n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=18 min_us=126 avg_us=6615 max_us=10729
+JIT name=ctrl period_us=5000 n=2024 min_us=-16 max_us=16 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=1823,204,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=101 min_us=-70 max_us=65 out_of_tol=0 tol_us=2000 missed=0
+HIST name=imu over=0 n=73,28,0,0,0,0,0,0,0,0
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=1 min_us=127 avg_us=127 max_us=127
+HIST name=lat_cli over=0 n=0,0,1,0,0,0,0,0,0,0
+LOAD last_pm=519 avg_pm=483 min_pm=479 max_pm=519 windows=10
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=2333743 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=225329 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=4994 stack_words=208 free_min_words=36
+TASK name=log prio=2 run_us=0 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=2290367 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=11284 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=210949 stack_words=216 free_min_words=26
+TASK name=IDLE prio=0 run_us=5187090 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=10314 switches=4563 window_us=10211538 lock=mutex
+STAT name=tick n=10355 min_us=12 avg_us=25 max_us=57
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=266 min_us=0 avg_us=1793 max_us=16824
+cfg ctrl 50
+OK cfg ctrl=50
+cfg oledmode 0
+OK cfg oledmode=0
