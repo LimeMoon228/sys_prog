@@ -65,6 +65,28 @@ typedef struct {
   uint32_t resets;
 } fake_sys_t;
 
+/* ЛР4: сервіси ОС для App без ОС — лічильники блокувань і черги повідомлень. Перевіряють два правила виконавчого
+   шару: пари lock/unlock симетричні (несиметрична пара на ОС назавжди призупинила б планувальник — журнал проблем
+   ЛР4) і під sys lock (vTaskSuspendAll) не береться консоль чи ресурс (блокувальний виклик) */
+typedef struct {
+  int32_t depth, max_depth;           /* sys lock: поточна і найбільша вкладеність */
+  uint32_t locks, unlocks;
+  int32_t res_depth[SYS_RES_COUNT];
+  uint32_t res_locks, res_unlocks;
+  int32_t con_depth;
+  uint32_t con_locks, con_unlocks;
+  bool blocking_under_lock;
+} fake_os_t;
+
+#define FAKE_MSGQ_LEN  8u
+#define FAKE_MSGQ_ITEM 64u
+typedef struct {
+  uint8_t item[FAKE_MSGQ_LEN][FAKE_MSGQ_ITEM];
+  size_t item_size;
+  uint8_t cap, n, r, w;
+  uint32_t sends, full;
+} fake_msgq_t;
+
 /* microSD як блоковий пристрій: FAKE_SD_SLOTS секторів пам'яті */
 typedef enum { FSD_OK = 0, FSD_FAIL_INIT, FSD_NO_SIZE, FSD_FAIL_WRITE, FSD_FAIL_READ, FSD_CORRUPT } fake_sd_mode_t;
 
@@ -89,6 +111,8 @@ extern fake_button_t fake_button;
 extern fake_console_t fake_console;
 extern fake_stim_t fake_stim;
 extern fake_sys_t fake_sys;
+extern fake_os_t fake_os;
+extern fake_msgq_t fake_logq, fake_longq;
 
 extern const time_src_t fake_time_src;
 extern const pwm_out_t fake_pwm_az_out, fake_pwm_el_out;
@@ -98,6 +122,9 @@ extern const button_src_t fake_button_src;
 extern const console_t fake_console_io;
 extern const stim_t fake_stim_src;
 extern const sys_t fake_sys_src;
+extern const sys_t fake_sys_os_src;          /* fake_sys_src + lock/unlock/res_lock/res_unlock */
+extern const console_t fake_console_os_io;  /* fake_console_io + lock/unlock */
+extern const msgq_t fake_logq_io, fake_longq_io;
 
 void fake_hw_reset(void);
 void fake_time_advance_ms(uint32_t ms);
@@ -106,6 +133,9 @@ bool fake_console_contains(const char *s);
 /* Знайти рядок виводу, що починається з prefix; копіює його (без \r\n) у buf */
 bool fake_console_line(const char *prefix, char *buf, size_t size);
 void fake_console_clear(void);
+/* Черга: місткість cap (<= FAKE_MSGQ_LEN), розмір елемента */
+void fake_msgq_setup(fake_msgq_t *q, uint8_t cap, size_t item_size);
+bool fake_msgq_pop(fake_msgq_t *q, void *item);
 /* Подати фронт кнопки (як переривання) */
 void fake_button_edge(uint32_t t_us, bool pressed);
 /* Мітка часу CR у «перериванні» прийому */

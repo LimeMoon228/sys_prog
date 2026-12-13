@@ -56,7 +56,8 @@ ENTRY(Reset_Handler)
 _estack = ORIGIN(RAM) + LENGTH(RAM);    /* end of RAM */
 /* Generate a link error if heap and stack don't fit into RAM */
 _Min_Heap_Size = 0x0;        /* heap не використовується (ЛР3: malloc не лінкується, _sbrk рахує 0 Б) */
-_Min_Stack_Size = 0x600; /* статична оцінка стека 1180 Б (make mem-report) + запас; було 0x400 */
+_Min_Stack_Size = 0x180; /* required amount of stack: ЛР4 — лише MSP (main до старту ОС і переривання; статична оцінка 216 Б,
+                            tools/stack_report.py); стеки задач — у heap ОС */
 
 /* Specify the memory areas */
 MEMORY

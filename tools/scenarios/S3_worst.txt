@@ -17,6 +17,8 @@ sun 140 30@1
 log dump@1
 burst 20 status@1
 waitfor OK dump@300
+# рядок, зіпсований потоком (хвіст без CR), закриває «жертовна» команда — щоб наступний log dump не прилип до нього (ЛР4)
+status@1
 log dump@1
 waitfor OK dump@300
 sun 90 60@1
@@ -25,6 +27,8 @@ waitfor OK dump@300
 log dump@1
 burst 20 status@1
 waitfor OK dump@300
+# рядок, зіпсований потоком (хвіст без CR), закриває «жертовна» команда — щоб наступний log dump не прилип до нього (ЛР4)
+status@1
 sun 60 30@1
 log dump@1
 waitfor OK dump@300

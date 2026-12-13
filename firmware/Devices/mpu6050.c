@@ -85,9 +85,11 @@ void mpu6050_parse_burst(const uint8_t buf[MPU6050_BURST_LEN], mpu6050_raw_t *ra
   raw->gz = be16(&buf[12]);
 }
 
+/* den > 0; ділення беззнакове — без __divsi3 з libgcc (ЛР4, flash) */
 static int32_t div_round(int32_t num, int32_t den)
 {
-  return (num >= 0) ? (num + den / 2) / den : -((-num + den / 2) / den);
+  uint32_t d = (uint32_t)den;
+  return (num >= 0) ? (int32_t)(((uint32_t)num + d / 2u) / d) : -(int32_t)(((uint32_t)(-num) + d / 2u) / d);
 }
 
 int32_t mpu6050_accel_mg(int16_t raw)

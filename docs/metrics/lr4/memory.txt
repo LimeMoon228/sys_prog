@@ -1,0 +1,108 @@
+== make build: --print-memory-usage (збірка fd12e473 local)
+Memory region         Used Size  Region Size  %age Used
+             RAM:       11856 B        12 KB     96.48%
+           FLASH:       32720 B        32 KB     99.85%
+
+== arm-none-eabi-size
+   text	   data	    bss	    dec	    hex	filename
+  32692	     28	  11836	  44556	   ae0c	build/firmware.elf
+
+== arm-none-eabi-size -A
+build/firmware.elf  :
+section               size        addr
+.isr_vector            192   134217728
+.text                27580   134217920
+.rodata               4920   134245500
+.init_array              4   134250420
+.fini_array              4   134250424
+.data                   20   536870912
+.bss                 11448   536870932
+._user_heap_stack      388   536882380
+.ARM.attributes         40           0
+Total               342082
+
+
+== найбільші символи flash (текст/константи), Б
+134234812 00000280 t app_stats_reset
+134219550 00000294 t mpu6050_read
+134246256 00000295 r font5x7
+134223728 00000304 t USER_SPI_ioctl.part.0
+134223260 00000324 t sd_init
+134229824 00000364 t xQueueGenericSend.constprop.0
+134230808 00000404 t log_write_rec
+134237972 00000416 t xTaskCreate.constprop.0
+134231422 00000458 t cli_ext
+134242912 00000464 t task_cli
+134225864 00000516 t xQueueSemaphoreTake.constprop.0.isra.0
+134242356 00000556 t t_longop
+134233860 00000664 t task_imu
+134235148 00000700 t task_oled
+134238430 00000794 t cmd_cal
+134239484 00000820 t cmd_log
+134232376 00001484 t task_ctrl
+134243872 00001524 T main
+134240304 00002052 t cli_execute
+134235848 00002124 t selftest_run
+== змінні в RAM (.bss/.data), Б
+536871488 00000016 b ctx_stat
+536871472 00000016 b tick_stat
+536871588 00000020 b xDelayedTaskList1
+536871608 00000020 b xDelayedTaskList2
+536871424 00000020 b xPendingReadyList
+536870936 00000024 b object.0
+536871200 00000036 b run_us
+536871236 00000036 b th
+536870968 00000064 b btn_fifo
+536871112 00000064 b eol_t
+536871046 00000064 b rx_buf
+536871636 00000100 b app_hw
+536871320 00000100 b hspi1
+536882240 00000140 b pxReadyTasksLists
+536878052 00004188 b g_app
+536871748 00006304 b ucHeap
+
+== статична оцінка стека кожної задачі (tools/stack_report.py: граф викликів GCC після LTO + 64 Б контексту)
+     72  send_cmds
+     72  task_ctrl
+     72  task_log
+
+ЛР4: стек кожної задачі = найглибший ланцюжок + 64 Б кадру контексту
+  t_ctrl        424 Б (106 слів)  t_ctrl(48) -> run(16) -> task_ctrl(72) -> app_log_event(40) -> log_write_rec(40) -> app_log_unlock(8) -> platform_res_unlock(8) -> give(8) -> xQueueGenericSend(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_btn         408 Б (102 слів)  t_btn(24) -> run(16) -> task_btn(40) -> btn_react(24) -> app_set_mode(16) -> app_log_event(40) -> log_write_rec(40) -> app_log_unlock(8) -> platform_res_unlock(8) -> give(8) -> xQueueGenericSend(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_imu         408 Б (102 слів)  t_imu(16) -> run(16) -> task_imu(48) -> mpu6050_read(88) -> i2c_write(32) -> platform_i2c_lock(24) -> xQueueSemaphoreTake(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_cli         760 Б (190 слів)  t_cli(8) -> run(16) -> task_cli(40) -> cli_execute(208) -> cmd_cfg(200) -> err(8) -> app_printf(80) -> platform_console_unlock(8) -> give(8) -> xQueueGenericSend(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_log         416 Б (104 слів)  t_log(72) -> run(16) -> task_log(72) -> log_write_rec(40) -> sd_sector_count(16) -> USER_SPI_ioctl(32) -> send_cmd(16) -> spiselect(16) -> wait_ready(16) -> xchg_spi(24) -> spi_xfer(32)
+  t_oled        608 Б (152 слів)  t_oled(16) -> run(16) -> task_oled(80) -> oled_send(184) -> send_cmds(72) -> i2c_write(32) -> platform_i2c_lock(24) -> xQueueSemaphoreTake(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_tlm         376 Б ( 94 слів)  t_tlm(16) -> run(16) -> task_tlm(64) -> app_printf(80) -> platform_console_unlock(8) -> give(8) -> xQueueGenericSend(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  t_longop      800 Б (200 слів)  t_longop(104) -> cli_execute(208) -> cmd_cfg(200) -> err(8) -> app_printf(80) -> platform_console_unlock(8) -> give(8) -> xQueueGenericSend(40) -> prvUnlockQueue(24) -> vPortExitCritical(24) -> xTaskIncrementTick(32)
+  prvIdleTask    72 Б ( 18 слів)  prvIdleTask(8)
+
+MSP (лише переривання; main до старту планувальника — окремо):
+Переривання SysTick_Handler: 48 Б + 32 Б апаратний кадр  [SysTick_Handler -> xTaskIncrementTick]
+Переривання TIM16_IRQHandler: 24 Б + 32 Б апаратний кадр  [TIM16_IRQHandler -> stim_gap]
+Переривання TIM14_IRQHandler/EXTI4_15_IRQHandler/USART2_IRQHandler: 48 Б + 32 Б апаратний кадр  [USART2_IRQHandler -> notify_from_isr]
+main до vTaskStartScheduler: 192 Б  [main -> xQueueCreateMutex -> xQueueGenericSend -> prvUnlockQueue -> vPortExitCritical -> xTaskIncrementTick]
+
+Статична оцінка MSP: max(main 192, переривання 216) = 216 Б
+
+== виміряний максимум (uxTaskGetStackHighWaterMark, усі прогони docs/metrics/lr4, слова): ctrl 94/112, btn 92/112, imu 88/112, cli 176/208, log 88/128, oled 128/160, tlm 96/104, longop 190/216, IDLE 12/48; MSP 224 Б з 816
+
+== пам'ять за компонентами, Б (збірки без LTO, map-файл GNU ld; docs/comparison.md § 3)
+| Компонент | ЛР3 flash | ЛР3 RAM | ЛР4 flash | ЛР4 RAM |
+|---|---:|---:|---:|---:|
+| ядро FreeRTOS: heap_1 (код + масив heap) | — | — | 118 | 6312 |
+| ядро FreeRTOS: tasks.c | — | — | 2373 | 256 |
+| ядро FreeRTOS: queue.c | — | — | 1198 | — |
+| ядро FreeRTOS: list.c | — | — | 130 | — |
+| ядро FreeRTOS: порт (Rtos/port_cm0_wokwi.c) | — | — | 628 | 17 |
+| Rtos: виконавчий шар (задачі, облік, команди ОС) | — | — | 2409 | 147 |
+| Platform: сервіси ОС (м'ютекси, сповіщення) | — | — | 582 | 37 |
+| App | 17677 | 4364 | 18933 | 4188 |
+| Devices | 1497 | — | 1497 | — |
+| Platform (без сервісів ОС) | 2844 | 238 | 3158 | 234 |
+| HAL | 8668 | 9 | 413 | 9 |
+| Core (main, переривання, MSP) | 1126 | 584 | 1082 | 200 |
+| CMSIS і старт | 390 | 4 | 290 | 4 |
+| драйвер SD (kiwih) | 1561 | 10 | 1561 | 10 |
+| libgcc / libc | 1508 | 28 | 484 | 28 |
+| **разом** | **35271** | **5237** | **34856** | **11442** |

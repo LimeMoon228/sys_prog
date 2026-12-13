@@ -7,13 +7,13 @@
 
 static bus_status_t pwm_set(void *ctx, uint32_t pulse_us)
 {
-  __HAL_TIM_SET_COMPARE(BOARD_SERVO_TIM, (uint32_t)(uintptr_t)ctx, pulse_us);
+  (&BOARD_SERVO_TIM->CCR1)[(uint32_t)(uintptr_t)ctx >> 2] = pulse_us;   /* TIM_CHANNEL_1/2 = 0/4 -> CCR1/CCR2 */
   return BUS_OK;
 }
 
 static uint32_t pwm_get(void *ctx)
 {
-  return __HAL_TIM_GET_COMPARE(BOARD_SERVO_TIM, (uint32_t)(uintptr_t)ctx);
+  return (&BOARD_SERVO_TIM->CCR1)[(uint32_t)(uintptr_t)ctx >> 2];
 }
 
 const pwm_out_t plat_servo_az = { .set_pulse_us = pwm_set, .get_pulse_us = pwm_get,
@@ -30,16 +30,11 @@ const pwm_out_t plat_servo_el = { .set_pulse_us = pwm_set, .get_pulse_us = pwm_g
 static const uint32_t ldr_chsel[BOARD_LDR_COUNT] = BOARD_LDR_CHSEL;
 static bool adc_calibrated;
 
-static bus_status_t adc_read(void *ctx, uint8_t index, uint16_t *raw)
+static bus_status_t adc_convert(uint8_t index, uint16_t *raw)
 {
-  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  ADC_TypeDef *adc = BOARD_ADC;
   uint32_t t0 = HAL_GetTick();
-  (void)ctx;
 
-  if (index >= BOARD_LDR_COUNT)
-  {
-    return BUS_ERROR;
-  }
   adc->CHSELR = ldr_chsel[index];
   for (volatile uint8_t i = 0; i < 8u; i++)
   {
@@ -58,9 +53,26 @@ static bus_status_t adc_read(void *ctx, uint8_t index, uint16_t *raw)
   return BUS_OK;
 }
 
+/* ЛР4: АЦП читають задачі ctrl, cli (cal) і longop (self-test). Одне перетворення (≈ 37 мкс) — без перемикання
+   задач, інакше ctrl, витіснивши читача посеред перетворення, переписав би CHSELR */
+static bus_status_t adc_read(void *ctx, uint8_t index, uint16_t *raw)
+{
+  bus_status_t st;
+  (void)ctx;
+
+  if (index >= BOARD_LDR_COUNT)
+  {
+    return BUS_ERROR;
+  }
+  platform_sys_lock(NULL);
+  st = adc_convert(index, raw);
+  platform_sys_unlock(NULL);
+  return st;
+}
+
 static bool adc_enable(void)
 {
-  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  ADC_TypeDef *adc = BOARD_ADC;
   uint32_t t0 = HAL_GetTick();
 
   adc->ISR = ADC_ISR_ADRDY;
@@ -80,7 +92,7 @@ static bool adc_enable(void)
    тому, що HAL-версія разом з ADC_Disable займає ≈ 0,5 КБ, а flash заповнена на 99 % */
 static bool adc_calibrate(void)
 {
-  ADC_TypeDef *adc = BOARD_ADC->Instance;
+  ADC_TypeDef *adc = BOARD_ADC;
   uint32_t acc = 0;
   uint32_t t0 = HAL_GetTick();
 
@@ -174,6 +186,12 @@ static uint32_t time_micros(void *ctx)
   return (hi << 16) | lo;
 }
 
+/* Лічильник run-time stats FreeRTOS (FreeRTOSConfig.h): той самий годинник TIM14, що й усі вимірювання ЛР3 */
+uint32_t rtos_run_time_us(void)
+{
+  return time_micros(NULL);
+}
+
 static uint32_t time_millis(void *ctx)
 {
   (void)ctx;
@@ -261,22 +279,14 @@ static void button_isr(void)
       btn_w = next;
     }
   }
+  /* ЛР4: будь-який фронт будить задачу btn (і «з'їдений» антибрязкотом — його вона добере за часом) */
+  platform_notify_button();
 }
 
-void HAL_GPIO_EXTI_Falling_Callback(uint16_t GPIO_Pin)
+/* З EXTI4_15_IRQHandler (Core/Src/stm32c0xx_it.c) на кожен фронт PC13 */
+void platform_button_irq(void)
 {
-  if (GPIO_Pin == BOARD_BUTTON_PIN)
-  {
-    button_isr();
-  }
-}
-
-void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin)
-{
-  if (GPIO_Pin == BOARD_BUTTON_PIN)
-  {
-    button_isr();
-  }
+  button_isr();
 }
 
 static bool button_pop(void *ctx, uint32_t *t_us, bool *pressed)
@@ -291,7 +301,8 @@ static bool button_pop(void *ctx, uint32_t *t_us, bool *pressed)
     btn_r = (uint8_t)((btn_r + 1u) % BTN_FIFO_LEN);
     return true;
   }
-  __disable_irq();
+  uint32_t primask = __get_PRIMASK();   /* ЛР4: відновити попередній стан, а не вмикати переривання безумовно. У Wokwi */
+  __disable_irq();                      /* PRIMASK не діє (журнал проблем ЛР4) — гонка з EXTI та сама, що в ЛР3 */
   if (btn_raw_pressed != btn_acc_pressed && (time_micros(NULL) - btn_raw_t) >= BOARD_BUTTON_DEBOUNCE_US)
   {
     btn_acc_pressed = btn_raw_pressed;
@@ -300,7 +311,7 @@ static bool button_pop(void *ctx, uint32_t *t_us, bool *pressed)
     *pressed = btn_raw_pressed;
     got = true;
   }
-  __enable_irq();
+  __set_PRIMASK(primask);
   return got;
 }
 
@@ -322,7 +333,7 @@ static volatile uint32_t rx_drop;
 
 void platform_console_irq(void)
 {
-  USART_TypeDef *uart = BOARD_CONSOLE_UART->Instance;
+  USART_TypeDef *uart = BOARD_CONSOLE_UART;
   uint32_t isr = uart->ISR;
 
   if ((isr & (USART_ISR_ORE | USART_ISR_FE | USART_ISR_NE | USART_ISR_PE)) != 0u)
@@ -352,6 +363,7 @@ void platform_console_irq(void)
       eol_t[eol_w] = time_micros(NULL);
       eol_w = eol_next;
     }
+    platform_notify_console();   /* ЛР4: задача cli спить, доки немає байтів */
   }
 }
 
@@ -359,7 +371,7 @@ void platform_console_irq(void)
    вийшов з передавача (TC). 10 біт на байт при 115200 Бод = 86,8 мкс/байт */
 static void console_write(void *ctx, const char *buf, size_t len)
 {
-  USART_TypeDef *uart = BOARD_CONSOLE_UART->Instance;
+  USART_TypeDef *uart = BOARD_CONSOLE_UART;
   (void)ctx;
   while (len-- > 0u)
   {
@@ -403,7 +415,8 @@ static uint32_t console_rx_dropped(void *ctx)
   return rx_drop;
 }
 
-const console_t plat_console = { .write = console_write, .read_char = console_read_char,
+const console_t plat_console = { .write = console_write, .lock = platform_console_lock,
+                                 .unlock = platform_console_unlock, .read_char = console_read_char,
                                  .pop_eol = console_pop_eol, .rx_dropped = console_rx_dropped, .ctx = NULL };
 
 /* ---------- Ініціалізація ---------- */
@@ -423,9 +436,10 @@ void platform_init(void)
   BOARD_PERF_TIM->CR1 = TIM_CR1_CEN;
   platform_stim_init();
   adc_calibrated = adc_calibrate();   /* АЦП лишається ввімкненим */
-  (void)HAL_TIM_PWM_Start(BOARD_SERVO_TIM, BOARD_SERVO_AZ_CHANNEL);
-  (void)HAL_TIM_PWM_Start(BOARD_SERVO_TIM, BOARD_SERVO_EL_CHANNEL);
-  __HAL_UART_ENABLE_IT(BOARD_CONSOLE_UART, UART_IT_RXNE);
+  /* ШІМ серво: виходи CH1/CH2 і лічильник (замість HAL_TIM_PWM_Start, ЛР4) */
+  BOARD_SERVO_TIM->CCER |= TIM_CCER_CC1E | TIM_CCER_CC2E;
+  BOARD_SERVO_TIM->CR1 |= TIM_CR1_CEN;
+  BOARD_CONSOLE_UART->CR1 |= USART_CR1_RXNEIE_RXFNEIE;   /* переривання прийому */
 }
 
 bool platform_adc_calibrated(void)

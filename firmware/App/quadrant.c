@@ -4,7 +4,9 @@ static int32_t ratio_pm(int32_t num, uint32_t den)
 {
   int32_t scaled = num * 1000;  /* |num| <= 4 * 65535, тож вміщується в int32 без 64-бітного ділення */
   int32_t half = (int32_t)(den / 2u);
-  return (scaled >= 0) ? (scaled + half) / (int32_t)den : (scaled - half) / (int32_t)den;
+  /* (scaled ± half) / den з округленням до нуля — через беззнакове ділення: без __divsi3 з libgcc (ЛР4, flash) */
+  return (scaled >= 0) ? (int32_t)(((uint32_t)scaled + (uint32_t)half) / den)
+                       : -(int32_t)(((uint32_t)(-scaled) + (uint32_t)half) / den);
 }
 
 void quad_from_brightness(const uint32_t b[QUAD_COUNT], quad_error_t *out)

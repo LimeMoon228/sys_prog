@@ -87,7 +87,8 @@ static bool regulate(ctl_t *c, uint8_t ax, int32_t e_pm, uint32_t max_step, uint
   {
     return false;
   }
-  step = e_pm * (int32_t)cfg->gain / 1000;
+  step = e_pm * (int32_t)cfg->gain;
+  step = (step >= 0) ? (int32_t)((uint32_t)step / 1000u) : -(int32_t)((uint32_t)(-step) / 1000u);   /* без __divsi3 */
   if (step == 0)
   {
     step = (e_pm > 0) ? 1 : -1;

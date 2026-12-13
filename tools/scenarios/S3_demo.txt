@@ -9,6 +9,8 @@ stim 8 150 3@1
 log dump@1
 burst 20 status@1
 waitfor OK dump@120
+# закрити рядок, зіпсований потоком (ЛР4)
+status@1
 wait 3
 log dump@1
 waitfor OK dump@120

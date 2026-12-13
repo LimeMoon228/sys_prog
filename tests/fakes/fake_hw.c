@@ -10,6 +10,8 @@ fake_button_t fake_button;
 fake_console_t fake_console;
 fake_stim_t fake_stim;
 fake_sys_t fake_sys;
+fake_os_t fake_os;
+fake_msgq_t fake_logq, fake_longq;
 
 /* ---------- microSD ---------- */
 
@@ -299,6 +301,137 @@ const sys_t fake_sys_src = { .stack_used = sys_stack_used, .stack_size = sys_sta
                              .heap_used = sys_heap_used, .timer_wraps = sys_wraps, .reset = sys_reset,
                              .ctx = &fake_sys };
 
+/* ---------- ЛР4: сервіси ОС (лічильники) і черги ---------- */
+
+static void os_lock(void *ctx)
+{
+  fake_os_t *o = ctx;
+  o->locks++;
+  if (++o->depth > o->max_depth)
+  {
+    o->max_depth = o->depth;
+  }
+}
+
+static void os_unlock(void *ctx)
+{
+  fake_os_t *o = ctx;
+  o->unlocks++;
+  o->depth--;
+}
+
+static void os_res_lock(void *ctx, uint8_t res)
+{
+  fake_os_t *o = ctx;
+  o->res_locks++;
+  o->res_depth[res]++;
+  o->blocking_under_lock = o->blocking_under_lock || o->depth > 0;
+}
+
+static void os_res_unlock(void *ctx, uint8_t res)
+{
+  fake_os_t *o = ctx;
+  o->res_unlocks++;
+  o->res_depth[res]--;
+}
+
+static uint32_t os_stack_used(void *ctx)
+{
+  (void)ctx;
+  return fake_sys.stack_used;
+}
+
+static uint32_t os_stack_size(void *ctx)
+{
+  (void)ctx;
+  return fake_sys.stack_size;
+}
+
+static uint32_t os_heap_used(void *ctx)
+{
+  (void)ctx;
+  return fake_sys.heap_used;
+}
+
+static uint32_t os_wraps(void *ctx)
+{
+  (void)ctx;
+  return fake_sys.wraps;
+}
+
+static void os_reset(void *ctx)
+{
+  (void)ctx;
+  fake_sys.resets++;
+}
+
+const sys_t fake_sys_os_src = { .stack_used = os_stack_used, .stack_size = os_stack_size, .heap_used = os_heap_used,
+                                .timer_wraps = os_wraps, .reset = os_reset, .lock = os_lock, .unlock = os_unlock,
+                                .res_lock = os_res_lock, .res_unlock = os_res_unlock, .ctx = &fake_os };
+
+static void con_lock(void *ctx)
+{
+  (void)ctx;
+  fake_os.con_locks++;
+  fake_os.con_depth++;
+  fake_os.blocking_under_lock = fake_os.blocking_under_lock || fake_os.depth > 0;
+}
+
+static void con_unlock(void *ctx)
+{
+  (void)ctx;
+  fake_os.con_unlocks++;
+  fake_os.con_depth--;
+}
+
+const console_t fake_console_os_io = { .write = console_write, .read_char = console_read_char,
+                                       .pop_eol = console_pop_eol, .rx_dropped = console_rx_dropped,
+                                       .lock = con_lock, .unlock = con_unlock, .ctx = &fake_console };
+
+void fake_msgq_setup(fake_msgq_t *q, uint8_t cap, size_t item_size)
+{
+  memset(q, 0, sizeof(*q));
+  q->cap = (cap > FAKE_MSGQ_LEN) ? (uint8_t)FAKE_MSGQ_LEN : cap;
+  q->item_size = (item_size > FAKE_MSGQ_ITEM) ? FAKE_MSGQ_ITEM : item_size;
+}
+
+static bool msgq_send(void *ctx, const void *item, uint32_t timeout_ms)
+{
+  fake_msgq_t *q = ctx;
+  (void)timeout_ms;
+  q->sends++;
+  if (q->n >= q->cap)
+  {
+    q->full++;
+    return false;
+  }
+  memcpy(q->item[q->w], item, q->item_size);
+  q->w = (uint8_t)((q->w + 1u) % q->cap);
+  q->n++;
+  return true;
+}
+
+bool fake_msgq_pop(fake_msgq_t *q, void *item)
+{
+  if (q->n == 0u)
+  {
+    return false;
+  }
+  memcpy(item, q->item[q->r], q->item_size);
+  q->r = (uint8_t)((q->r + 1u) % q->cap);
+  q->n--;
+  return true;
+}
+
+static bool msgq_receive(void *ctx, void *item, uint32_t timeout_ms)
+{
+  (void)timeout_ms;
+  return fake_msgq_pop(ctx, item);
+}
+
+const msgq_t fake_logq_io = { .send = msgq_send, .receive = msgq_receive, .ctx = &fake_logq };
+const msgq_t fake_longq_io = { .send = msgq_send, .receive = msgq_receive, .ctx = &fake_longq };
+
 /* ---------- скидання ---------- */
 
 void fake_hw_reset(void)
@@ -326,6 +459,9 @@ void fake_hw_reset(void)
   memset(&fake_sys, 0, sizeof(fake_sys));
   fake_sys.stack_used = 824;
   fake_sys.stack_size = 6936;
+  memset(&fake_os, 0, sizeof(fake_os));
+  fake_msgq_setup(&fake_logq, FAKE_MSGQ_LEN, FAKE_MSGQ_ITEM);
+  fake_msgq_setup(&fake_longq, 2, FAKE_MSGQ_ITEM);
   fake_console_clear();
 }
 

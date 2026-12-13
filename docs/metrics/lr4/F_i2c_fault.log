@@ -1,0 +1,95 @@
+
+hello from STM32 (heliostat lr4)
+BOOT fw=lr4 build=fd12e473 git=local sysclk_hz=48000000 boot_ms=13
+ST begin fw=lr4 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# 6.2.4 — відмова пристрою: на ~10 с SDA затискається на землю перемикачем sw_sda у симуляторі (вручну/GUI),
+
+# потім відпускається. Скрипт лише вимірює: до, під час і після відмови.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1204 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- 15 с норма, далі перемикач SDA -> GND на 10 с, потім назад, ще 15 с ---
+E dev=mpu6050 bus=TIMEOUT
+E dev=oled bus=TIMEOUT
+EV recover dev=mpu6050
+EV recover dev=oled
+stats
+STATS build=fd12e473 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=3 min_us=1086 avg_us=3283 max_us=4574
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=1027 min_us=879 avg_us=889 max_us=996
+STAT name=imu n=416 min_us=1941 avg_us=4954 max_us=23947
+STAT name=oled n=84 min_us=5971 avg_us=106987 max_us=115106
+STAT name=led n=102 min_us=30 avg_us=35 max_us=37
+STAT name=log n=3 min_us=5807 avg_us=6949 max_us=9233
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=longop n=0 min_us=0 avg_us=0 max_us=0
+STAT name=adc4 n=1028 min_us=266 avg_us=266 max_us=271
+STAT name=mpu_read n=414 min_us=1856 avg_us=4810 max_us=21002
+STAT name=oled_frame n=82 min_us=20645 avg_us=103578 max_us=104708
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=3 min_us=5653 avg_us=6762 max_us=8982
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=24 min_us=123 avg_us=4414 max_us=8528
+JIT name=ctrl period_us=50000 n=1028 min_us=-5 max_us=3 out_of_tol=0 tol_us=2000 missed=0
+HIST name=ctrl over=0 n=1028,0,0,0,0,0,0,0,0,0
+JIT name=imu period_us=100000 n=414 min_us=-67 max_us=9999792 out_of_tol=1 tol_us=2000 missed=99
+HIST name=imu over=99 n=371,42,0,0,0,0,0,0,0,1
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=180 avg_us=3876 max_us=7572
+HIST name=lat_cli over=0 n=0,0,1,0,0,1,0,0,0,0
+LOAD last_pm=330 avg_pm=211 min_pm=25 max_pm=330 windows=49
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1
+TASK name=ctrl prio=6 run_us=1196871 stack_words=112 free_min_words=20
+TASK name=btn prio=5 run_us=0 stack_words=112 free_min_words=76
+TASK name=imu prio=4 run_us=943647 stack_words=112 free_min_words=28
+TASK name=cli prio=3 run_us=10465 stack_words=208 free_min_words=88
+TASK name=log prio=2 run_us=18516 stack_words=128 free_min_words=40
+TASK name=oled prio=1 run_us=8621107 stack_words=160 free_min_words=32
+TASK name=tlm prio=1 run_us=56824 stack_words=104 free_min_words=70
+TASK name=longop prio=1 run_us=213591 stack_words=216 free_min_words=36
+TASK name=IDLE prio=0 run_us=40504174 stack_words=48 free_min_words=36
+HEAP free=96 min_ever_free=96 total=6304 msp_size_bytes=816 msp_used_bytes=204
+OS kernel=V10.3.1 tick_hz=1000 ticks=51691 switches=4086 window_us=51500154 lock=mutex
+STAT name=tick n=51700 min_us=11 avg_us=22 max_us=46
+STAT name=ctx n=0 min_us=0 avg_us=0 max_us=0
+STAT name=i2c_wait n=508 min_us=0 avg_us=2523 max_us=63018
+trace
+TRACE n=12 lost=0 boot_us=4234945661
+EVT t_us=15762439 name=cdone arg=0
+EVT t_us=33061599 name=i2cerr arg=1
+EVT t_us=33171425 name=i2cerr arg=2
+EVT t_us=43042008 name=recov arg=1
+EVT t_us=43650965 name=recov arg=2
+EVT t_us=60039677 name=wrap arg=1
+EVT t_us=63949020 name=rx arg=0
+EVT t_us=63949200 name=cstart arg=0
+EVT t_us=63949752 name=cdone arg=0
+EVT t_us=67465249 name=rx arg=0
+EVT t_us=67465379 name=cstart arg=0
+EVT t_us=67465937 name=cdone arg=0
+mem
+MEM stack_used=204 stack_region=816 heap_used=0 us_wraps=1

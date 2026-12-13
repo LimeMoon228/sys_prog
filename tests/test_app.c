@@ -33,6 +33,7 @@ static void bind_hw(void)
   hw.adc_calibrated = true;
   hw.build_id = "test";
   hw.git_id = "local";
+  hw.fw = "lr3";   /* App у режимі super loop (app_loop) — ті самі рядки, що в ЛР3; прошивка ЛР4 передає "lr4" */
 }
 
 void setUp(void)
@@ -138,7 +139,7 @@ static void test_selftest_all_pass_matches_simulation_log(void)
   TEST_ASSERT_TRUE(fake_console_contains("ST end result=PASS fail=0 warn=1\r\n"));
   TEST_ASSERT_TRUE(g_app.oled_ok && g_app.mpu_ok && g_app.sd_ok && g_app.adc_ok);
   TEST_ASSERT_EQUAL_INT(MODE_AUTO, g_app.ctl.mode);
-  TEST_ASSERT_EQUAL_UINT8(1, g_app.evq_count);           /* запис BOOT чекає задачі log */
+  TEST_ASSERT_EQUAL_UINT32(1, g_app.log.head);   /* запис BOOT: без ОС пишеться одразу (ЛР4: на ОС — черга задачі log) */
 }
 
 /* FR-07: калібрування з правильною CRC завантажується при старті */
@@ -254,7 +255,7 @@ static void test_cli_help_unknown_status(void)
   app_execute("status");
   TEST_ASSERT_TRUE(fake_console_line("STATUS ", line, sizeof(line)));
   TEST_ASSERT_NOT_NULL(strstr(line, "mode=AUTO night=0"));
-  TEST_ASSERT_NOT_NULL(strstr(line, "sd=OK log=0 sun=off tlm=0"));
+  TEST_ASSERT_NOT_NULL(strstr(line, "sd=OK log=1 sun=off tlm=0"));   /* запис BOOT уже на картці (ЛР4: без черги) */
 }
 
 static void test_cli_modes_and_goto(void)
@@ -362,6 +363,8 @@ static void test_cli_cfg(void)
 static void test_cli_log(void)
 {
   init_quiet();
+  app_execute("log clear");   /* ЛР4: запис BOOT пишеться одразу при старті — журнал з нуля, як у ЛР3 */
+  fake_console_clear();
   app_execute("log test 20");
   TEST_ASSERT_TRUE(fake_console_contains("OK log test n=20 written=20 head=20"));
   app_execute("log stat");
@@ -408,7 +411,7 @@ static void test_cli_stats_trace_mem(void)
   TEST_ASSERT_TRUE(fake_console_contains("UART rx_drop=0 evq_lost=0 log_errors=0"));
   TEST_ASSERT_TRUE(fake_console_contains("MEM stack_used=824 stack_region=6936 heap_used=0 us_wraps=0"));
   app_execute("stats reset");
-  TEST_ASSERT_EQUAL_UINT32(0, g_app.task[T_CTRL].n);
+  TEST_ASSERT_EQUAL_UINT32(0, g_app.task[APP_T_CTRL].n);
   fake_console_clear();
   app_execute("trace");
   TEST_ASSERT_TRUE(fake_console_contains("TRACE n="));
@@ -462,7 +465,7 @@ static void test_ctrl_period_probe_and_stats(void)
   TEST_ASSERT_EQUAL_UINT32(1, fake_prb[PROBE_CTRL].rises);
   TEST_ASSERT_FALSE(fake_prb[PROBE_CTRL].level);
   loop_for_ms(500, 50);
-  TEST_ASSERT_EQUAL_UINT32(11, g_app.task[T_CTRL].n);
+  TEST_ASSERT_EQUAL_UINT32(11, g_app.task[APP_T_CTRL].n);
   TEST_ASSERT_EQUAL_UINT32(10, g_app.per_ctrl.n);
   TEST_ASSERT_EQUAL_INT32(0, g_app.per_ctrl.jit_max);
 }
@@ -472,13 +475,13 @@ static void test_no_catch_up_burst_after_blocking(void)
 {
   init_quiet();
   loop_for_ms(50, 50);                           /* перший запуск — точка відліку джитера */
-  uint32_t n = g_app.task[T_CTRL].n;
+  uint32_t n = g_app.task[APP_T_CTRL].n;
   fake_time_advance_ms(250);
   for (int i = 0; i < 5; i++)
   {
     app_loop();
   }
-  TEST_ASSERT_EQUAL_UINT32(n + 1u, g_app.task[T_CTRL].n);
+  TEST_ASSERT_EQUAL_UINT32(n + 1u, g_app.task[APP_T_CTRL].n);
   TEST_ASSERT_EQUAL_UINT32(4, g_app.per_ctrl.missed);   /* 250 мс = 5 слотів: 4 пропущено */
 }
 
@@ -542,9 +545,9 @@ static void test_device_failure_and_recovery(void)
   TEST_ASSERT_FALSE(g_app.mpu_ok);
   TEST_ASSERT_TRUE(fake_console_contains("E dev=mpu6050 bus=NACK"));
   TEST_ASSERT_TRUE(fake_console_contains("E dev=oled bus=NACK"));
-  uint32_t ctrl_n = g_app.task[T_CTRL].n;
+  uint32_t ctrl_n = g_app.task[APP_T_CTRL].n;
   loop_for_ms(1000, 50);
-  TEST_ASSERT_EQUAL_UINT32(ctrl_n + 20u, g_app.task[T_CTRL].n);   /* керування не зупинилось */
+  TEST_ASSERT_EQUAL_UINT32(ctrl_n + 20u, g_app.task[APP_T_CTRL].n);   /* керування не зупинилось */
   fake_i2c.present[0x3C] = true;
   fake_i2c.present[0x68] = true;
   loop_for_ms(6000, 50);
@@ -595,24 +598,26 @@ static void test_led_patterns(void)
   TEST_ASSERT_TRUE(fake_led.writes >= 2u && fake_led.writes <= 3u);   /* AUTO: 1 Гц — 2 перемикання за секунду */
 }
 
-/* FR-08: подієві записи — з черги по одному за прохід; періодичний — раз на logp секунд */
+/* FR-08: подієвий запис без ОС пишеться одразу (ЛР4: черга ЛР3 стала чергою задачі log — test_os_log_events_via_queue);
+   періодичний — раз на logp секунд; помилка запису рахується */
 static void test_log_event_queue_and_periodic(void)
 {
+  uint32_t head;
+  uint32_t writes;
+
   init_quiet();
   app_execute("cfg logp 10");
+  head = g_app.log.head;
+  writes = g_app.blk[B_SD_WRITE].n;
   for (int i = 0; i < 10; i++)
   {
-    app_log_event(&g_app, LOG_MODE, (uint16_t)i);   /* 1 BOOT + 10 = 11 > 8: 3 втрачено */
+    app_log_event(&g_app, LOG_MODE, (uint16_t)i);
   }
-  TEST_ASSERT_EQUAL_UINT32(3, g_app.evq_lost);
-  for (int i = 0; i < 8; i++)
-  {
-    app_loop();
-  }
-  TEST_ASSERT_EQUAL_UINT32(8, g_app.log.head);
-  TEST_ASSERT_EQUAL_UINT32(8, g_app.blk[B_SD_WRITE].n);
+  TEST_ASSERT_EQUAL_UINT32(0, g_app.evq_lost);
+  TEST_ASSERT_EQUAL_UINT32(head + 10u, g_app.log.head);
+  TEST_ASSERT_EQUAL_UINT32(writes + 10u, g_app.blk[B_SD_WRITE].n);
   loop_for_ms(10000, 100);
-  TEST_ASSERT_EQUAL_UINT32(9, g_app.log.head);                 /* періодичний */
+  TEST_ASSERT_EQUAL_UINT32(head + 11u, g_app.log.head);       /* періодичний */
   fake_sd.mode = FSD_FAIL_WRITE;
   fake_sd.fail_status = BUS_TIMEOUT;
   loop_for_ms(10000, 100);
@@ -675,9 +680,166 @@ static void test_wrap_trace_and_load(void)
   fake_time.now_us = 0xFFFFFF00u;
   app_loop();
   TEST_ASSERT_TRUE(g_app.trace.count > 0u);
-  TEST_ASSERT_EQUAL_UINT8(EV_WRAP, trace_get(&g_app.trace, (uint16_t)(g_app.trace.count - 1u))->id);
+  bool wrap = false;
+  for (uint16_t i = 0; i < g_app.trace.count; i++)
+  {
+    wrap = wrap || trace_get(&g_app.trace, i)->id == EV_WRAP;   /* ЛР4: перевірка переповнення — у задачі ctrl */
+  }
+  TEST_ASSERT_TRUE(wrap);
   loop_for_ms(2500, 50);
   TEST_ASSERT_TRUE(g_app.load.windows >= 2u);
+}
+
+/* ---------- ЛР4: виконавчий шар ОС (тут без ОС — фейки сервісів, fake_hw.c) ---------- */
+
+static void bind_os(void)
+{
+  hw.console = &fake_console_os_io;
+  hw.sys = &fake_sys_os_src;
+}
+
+static void test_os_long_commands_go_to_longop_queue(void)
+{
+  char item[FAKE_MSGQ_ITEM];
+
+  bind_os();
+  hw.longq = &fake_longq_io;   /* місткість 2: одна виконується, одна чекає */
+  init_quiet();
+  fake_console.in = "stats\rstatus\rlog dump\rselftest\r";
+  (void)app_step(APP_T_CLI);   /* лише задача cli, як на ОС (app_loop виконав би і задачу longop) */
+  TEST_ASSERT_TRUE(fake_console_contains("STATUS "));     /* коротка команда — одразу в cli */
+  TEST_ASSERT_FALSE(fake_console_contains("STATS "));     /* довга — лише в черзі задачі longop */
+  TEST_ASSERT_EQUAL_UINT8(2, fake_longq.n);
+  TEST_ASSERT_TRUE(fake_console_contains("ERR busy selftest"));   /* третя довга при повній черзі */
+  TEST_ASSERT_TRUE(fake_msgq_pop(&fake_longq, item));
+  TEST_ASSERT_EQUAL_STRING("stats", item);
+  app_execute(item);                                      /* так її виконує задача longop */
+  TEST_ASSERT_TRUE(app_step(APP_T_LONGOP));               /* друга з черги — через задачу продукту longop */
+  TEST_ASSERT_TRUE(fake_console_contains("OK dump n="));
+  TEST_ASSERT_FALSE(app_step(APP_T_LONGOP));              /* черга порожня */
+  TEST_ASSERT_TRUE(fake_console_contains("STATS "));
+  TEST_ASSERT_FALSE(fake_console_contains("loop_period"));   /* період проходу — лише в super loop */
+  TEST_ASSERT_TRUE(cli_is_long("log test 5") && cli_is_long("log clear") && cli_is_long("trace"));
+  TEST_ASSERT_FALSE(cli_is_long("log stat") || cli_is_long("stats reset") || cli_is_long("trace clear"));
+}
+
+static void test_os_log_events_via_queue(void)
+{
+  log_rec_t r;
+  uint32_t writes;
+
+  bind_os();
+  hw.logq = &fake_logq_io;
+  init_quiet();
+  fake_msgq_setup(&fake_logq, 8, sizeof(log_rec_t));
+  TEST_ASSERT_EQUAL_UINT32(4, app_flood_log(12));         /* 8 місць — 4 записи втрачено, без очікування */
+  TEST_ASSERT_EQUAL_UINT8(8, fake_logq.n);
+  TEST_ASSERT_EQUAL_UINT32(4, fake_logq.full);
+  writes = fake_sd.writes;
+  while (fake_msgq_pop(&fake_logq, &r))
+  {
+    app_log_put(&r);                                      /* так пише задача log */
+  }
+  TEST_ASSERT_TRUE(fake_sd.writes >= writes + 8u);
+  app_execute("stats");
+  TEST_ASSERT_TRUE(fake_console_contains("evq_lost=4"));
+  TEST_ASSERT_EQUAL_INT32(0, fake_os.res_depth[SYS_RES_LOG]);
+  TEST_ASSERT_EQUAL_UINT32(fake_os.res_locks, fake_os.res_unlocks);
+}
+
+/* Регресія класу помилки «планувальник призупинено назавжди» (журнал проблем ЛР4): кожен lock має свій unlock на
+   всіх шляхах App, вкладеність мала, а під sys lock не береться жоден блокувальний ресурс (консоль, журнал) */
+static void test_os_locks_balanced_and_never_block_under_lock(void)
+{
+  bind_os();
+  init_quiet();
+  fake_console.in = "status\rcfg\rgoto 120 40\rmode hold\rmode auto\rcal servo az 600 2400\rsun 120 45\r"
+                    "log test 3\rstats\rtrace\rmem\rstats reset\r";
+  fake_button_edge(fake_time.now_us + 1000u, true);
+  fake_button_edge(fake_time.now_us + 200000u, false);
+  loop_for_ms(3000, 1);
+  TEST_ASSERT_TRUE(fake_console_contains("OK sun"));
+  TEST_ASSERT_TRUE(fake_os.locks > 100u);
+  TEST_ASSERT_EQUAL_UINT32(fake_os.locks, fake_os.unlocks);
+  TEST_ASSERT_EQUAL_INT32(0, fake_os.depth);
+  TEST_ASSERT_TRUE(fake_os.max_depth <= 2);
+  TEST_ASSERT_EQUAL_UINT32(fake_os.res_locks, fake_os.res_unlocks);
+  TEST_ASSERT_TRUE(fake_os.con_locks > 10u);
+  TEST_ASSERT_EQUAL_UINT32(fake_os.con_locks, fake_os.con_unlocks);
+  TEST_ASSERT_FALSE(fake_os.blocking_under_lock);
+}
+
+static bool fake_ext(char *tok[], uint8_t ntok)
+{
+  (void)ntok;
+  if (strcmp(tok[0], "tasks") == 0)
+  {
+    app_printf("TASKS ok\r\n");
+    return true;
+  }
+  return false;
+}
+
+static void test_os_cli_extension_and_banner(void)
+{
+  hw.cli_ext = fake_ext;
+  hw.fw = "lr4";
+  fake_time.step_ms = 0;
+  fake_time.step_us = 0;
+  app_init(&hw);
+  TEST_ASSERT_TRUE(fake_console_contains("hello from STM32 (heliostat lr4)"));
+  TEST_ASSERT_TRUE(fake_console_contains("ST begin fw=lr4 "));
+  fake_console_clear();
+  app_execute("help");
+  TEST_ASSERT_TRUE(fake_console_contains(" tasks hog evflood ctxtest swtrace"));
+  app_execute("tasks");
+  TEST_ASSERT_TRUE(fake_console_contains("TASKS ok"));
+  app_execute("nosuch");
+  TEST_ASSERT_TRUE(fake_console_contains("ERR unknown"));
+}
+
+/* Контракт App з виконавчим шаром ОС (Rtos/rtos_app.c): періоди задач, очікування журналу, стан OLED і кнопки,
+   облік часу задач і завантаження, трасування з ядра (без блокування) */
+static void test_os_executor_contract(void)
+{
+  init_quiet();
+  TEST_ASSERT_EQUAL_UINT32(50, app_period_ms(APP_T_CTRL));
+  TEST_ASSERT_EQUAL_UINT32(100, app_period_ms(APP_T_IMU));
+  TEST_ASSERT_EQUAL_UINT32(500, app_period_ms(APP_T_OLED));
+  TEST_ASSERT_EQUAL_UINT32(0, app_period_ms(APP_T_TLM));        /* телеметрію вимкнено */
+  TEST_ASSERT_EQUAL_UINT32(60000, app_period_ms(APP_T_LOG));
+  TEST_ASSERT_EQUAL_UINT32(0, app_period_ms(APP_T_CLI));        /* подієва */
+  app_execute("tlm 4");
+  TEST_ASSERT_EQUAL_UINT32(250, app_period_ms(APP_T_TLM));
+  TEST_ASSERT_TRUE(app_log_wait_ms() <= 60000u);
+  fake_time_advance_ms(61000);
+  TEST_ASSERT_EQUAL_UINT32(0, app_log_wait_ms());               /* періодичний запис уже на часі */
+  TEST_ASSERT_FALSE(app_oled_pending());
+  app_execute("cfg oledmode 1");
+  TEST_ASSERT_TRUE(app_step(APP_T_OLED));                       /* кадр почався — сторінки ще йдуть */
+  TEST_ASSERT_TRUE(app_oled_pending());
+  TEST_ASSERT_FALSE(app_btn_held());
+  fake_button_edge(fake_time.now_us, true);
+  fake_time_advance_ms(100);
+  (void)app_step(APP_T_BTN);
+  TEST_ASSERT_TRUE(app_btn_held());                             /* утримується, довге ще не спрацювало */
+  app_task_time(APP_T_LONGOP, 1234u);
+  TEST_ASSERT_EQUAL_UINT32(1234u, g_app.task[APP_T_LONGOP].max);
+  TEST_ASSERT_EQUAL_STRING("longop", app_task_name(APP_T_LONGOP));
+  app_load_add(500000u, app_now_us() + 1000000u);
+  TEST_ASSERT_TRUE(g_app.load.windows >= 1u);
+  uint16_t before = g_app.trace.count;
+  app_trace_isr(APP_EV_OS_SWITCH, app_now_us(), 3);
+  app_trace_ev(APP_EV_OS_START, app_now_us(), 9);
+  TEST_ASSERT_EQUAL_UINT16(before + 2u, g_app.trace.count);
+  g_app.trace_frozen = true;                                    /* друк trace: нові події лише рахуються */
+  app_trace_isr(APP_EV_OS_SWITCH, app_now_us(), 3);
+  app_trace_ev(APP_EV_OS_HOG0, app_now_us(), 1);
+  TEST_ASSERT_EQUAL_UINT16(before + 2u, g_app.trace.count);
+  TEST_ASSERT_EQUAL_UINT32(2, g_app.trace.lost);
+  g_app.trace_frozen = false;
+  app_execute("trace");
+  TEST_ASSERT_TRUE(fake_console_contains("name=sw arg=3") && fake_console_contains("name=osstart arg=9"));
 }
 
 int main(void)
@@ -710,5 +872,10 @@ int main(void)
   RUN_TEST(test_button_reactions_and_latency);
   RUN_TEST(test_cli_latency_from_isr_timestamp);
   RUN_TEST(test_wrap_trace_and_load);
+  RUN_TEST(test_os_long_commands_go_to_longop_queue);
+  RUN_TEST(test_os_log_events_via_queue);
+  RUN_TEST(test_os_locks_balanced_and_never_block_under_lock);
+  RUN_TEST(test_os_cli_extension_and_banner);
+  RUN_TEST(test_os_executor_contract);
   return UNITY_END();
 }

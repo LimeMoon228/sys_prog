@@ -32,6 +32,10 @@ Platform/platform_bus.c \
 Platform/platform_io.c \
 Platform/platform_sd.c \
 Platform/platform_sys.c \
+Platform/platform_rtos.c \
+Platform/platform_libc.c \
+Platform/platform_spi.c \
+Rtos/rtos_app.c \
 Devices/ldr.c \
 Devices/mpu6050.c \
 Devices/servo.c \
@@ -64,13 +68,16 @@ Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_adc.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_adc_ex.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_i2c.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_i2c_ex.c \
-Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_spi.c \
-Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_spi_ex.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_tim.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_tim_ex.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_uart.c \
 Drivers/STM32C0xx_HAL_Driver/Src/stm32c0xx_hal_uart_ex.c \
-Middlewares/Third_Party/sd_spi_kiwih/user_diskio_spi.c
+Middlewares/Third_Party/sd_spi_kiwih/user_diskio_spi.c \
+Middlewares/Third_Party/FreeRTOS/Source/tasks.c \
+Middlewares/Third_Party/FreeRTOS/Source/queue.c \
+Middlewares/Third_Party/FreeRTOS/Source/list.c \
+Rtos/port_cm0_wokwi.c \
+Middlewares/Third_Party/FreeRTOS/Source/portable/MemMang/heap_1.c
 
 C_SOURCES = $(OWN_SOURCES) $(VENDOR_SOURCES)
 
@@ -122,7 +129,17 @@ AS_DEFS =
 # FW_BUILD — хеш вихідних файлів власного коду (без git); FW_GIT — git-хеш, якщо його передали:
 # make FW_GIT=<hash>, у CI — змінна середовища GITHUB_SHA
 LDSCRIPT_HASH = STM32C031C6Tx_FLASH.ld
-FW_BUILD := $(shell cat $(sort $(wildcard App/*.[ch] Devices/*.[ch] Interfaces/*.h Platform/*.[ch] Core/Src/*.c Core/Inc/*.h) $(LDSCRIPT_HASH)) | sha1sum | cut -c1-8)
+# Варіанти збірки для сценаріїв ЛР4 п. 7.2 (типові значення — у FreeRTOSConfig.h і Rtos/rtos_app.c):
+#   make RTOS_TICK_HZ=100        — частота тіку ядра
+#   make RTOS_HEAP=3000          — розмір heap ОС (вичерпання heap)
+#   make RTOS_STACK_CHECK=0      — без контролю переповнення стека
+#   make RTOS_STK_TEST=1         — стек задачі tlm менший за виміряний (переповнення стека)
+#   make RTOS_I2C_SEM=1          — шина I2C під двійковим семафором замість м'ютекса (інверсія пріоритетів)
+#   make RTOS_ASSERT=1           — configASSERT увімкнено (налагодження)
+RTOS_DEFS = $(if $(RTOS_TICK_HZ),-DRTOS_TICK_HZ=$(RTOS_TICK_HZ)) $(if $(RTOS_HEAP),-DRTOS_HEAP=$(RTOS_HEAP)) \
+            $(if $(RTOS_STACK_CHECK),-DRTOS_STACK_CHECK=$(RTOS_STACK_CHECK)) $(if $(RTOS_STK_TEST),-DRTOS_STK_TEST=1) \
+            $(if $(RTOS_I2C_SEM),-DRTOS_I2C_SEM=1) $(if $(RTOS_ASSERT),-DRTOS_ASSERT=1)
+FW_BUILD := $(shell (cat $(sort $(wildcard App/*.[ch] Devices/*.[ch] Interfaces/*.h Platform/*.[ch] Rtos/*.[ch] Core/Src/*.c Core/Inc/*.h) $(LDSCRIPT_HASH)); echo '$(strip $(RTOS_DEFS))') | sha1sum | cut -c1-8)
 FW_GIT ?= $(if $(GITHUB_SHA),$(shell echo $(GITHUB_SHA) | cut -c1-7),local)
 
 # C defines
@@ -130,7 +147,8 @@ C_DEFS =  \
 -DUSE_HAL_DRIVER \
 -DSTM32C031xx \
 -DFW_BUILD=\"$(FW_BUILD)\" \
--DFW_GIT=\"$(FW_GIT)\"
+-DFW_GIT=\"$(FW_GIT)\" \
+$(RTOS_DEFS)
 
 
 # AS includes
@@ -143,6 +161,9 @@ C_INCLUDES =  \
 -IDevices \
 -IApp \
 -IPlatform \
+-IRtos \
+-IMiddlewares/Third_Party/FreeRTOS/Source/include \
+-IMiddlewares/Third_Party/FreeRTOS/Source/portable/GCC/ARM_CM0 \
 -IMiddlewares/Third_Party/FatFs/src \
 -IMiddlewares/Third_Party/sd_spi_kiwih \
 -IDrivers/STM32C0xx_HAL_Driver/Inc \
@@ -177,8 +198,10 @@ LDSCRIPT = STM32C031C6Tx_FLASH.ld
 LIBS = -lc -lm -lnosys
 LIBDIR =
 # --print-memory-usage: заповнення регіонів FLASH/RAM після кожної збірки (ЛР3 п. 5.4)
+# --undefined=vPortSwitchContextMasked: порт (Rtos/port_cm0_wokwi.c) викликає її з асемблерної вставки PendSV_Handler,
+# якої не бачить -flto; без цього LTO може викинути функцію (ЛР4: так сталося з vTaskSwitchContext в оригінальному порті)
 LDFLAGS = $(MCU) $(OPT) -specs=nano.specs -T$(LDSCRIPT) $(LIBDIR) $(LIBS) -Wl,-Map=$(BUILD_DIR)/$(TARGET).map,--cref \
-          -Wl,--gc-sections -Wl,--print-memory-usage
+          -Wl,--gc-sections -Wl,--print-memory-usage -Wl,--undefined=vPortSwitchContextMasked
 
 # default action: build all
 all: $(BUILD_DIR)/$(TARGET).elf $(BUILD_DIR)/$(TARGET).hex $(BUILD_DIR)/$(TARGET).bin

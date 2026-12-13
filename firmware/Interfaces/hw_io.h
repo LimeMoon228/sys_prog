@@ -45,9 +45,13 @@ typedef struct {
   void *ctx;
 } button_src_t;
 
-/* Текстова консоль: read_char() повертає -1, якщо прийнятих символів немає */
+/* Текстова консоль: read_char() повертає -1, якщо прийнятих символів немає.
+   lock/unlock (ЛР4) — виключний доступ до передавача на час одного рядка, щоб рядки різних задач не змішувались;
+   NULL — без ОС (super loop, тести) */
 typedef struct {
   void (*write)(void *ctx, const char *buf, size_t len);
+  void (*lock)(void *ctx);
+  void (*unlock)(void *ctx);
   int (*read_char)(void *ctx);
   /* Момент (micros) прийому чергового символу кінця рядка CR/LF — фіксується в перериванні прийому */
   bool (*pop_eol)(void *ctx, uint32_t *t_us);
@@ -65,6 +69,15 @@ typedef struct {
   void *ctx;
 } stim_t;
 
+/* Черга повідомлень фіксованого розміру між задачами (ЛР4): на FreeRTOS — xQueue, у тестах — фейк.
+   timeout_ms: 0 — не чекати, TIMEOUT_FOREVER — чекати без обмеження */
+#define TIMEOUT_FOREVER 0xFFFFFFFFu
+typedef struct {
+  bool (*send)(void *ctx, const void *item, uint32_t timeout_ms);    /* false — черга повна */
+  bool (*receive)(void *ctx, void *item, uint32_t timeout_ms);       /* false — порожня */
+  void *ctx;
+} msgq_t;
+
 /* Системні сервіси: пам'ять і перезапуск */
 typedef struct {
   uint32_t (*stack_used)(void *ctx);   /* виміряна глибина стека (stack painting), Б */
@@ -72,7 +85,17 @@ typedef struct {
   uint32_t (*heap_used)(void *ctx);    /* скільки байтів видав _sbrk (heap) */
   uint32_t (*timer_wraps)(void *ctx);  /* скільки разів переповнився 32-бітний micros() */
   void (*reset)(void *ctx);            /* програмний перезапуск МК */
+  /* Коротка ділянка, яку інші задачі не можуть перервати (ЛР4: заборона перемикання задач, переривання
+     працюють). Захищає стан, спільний для кількох задач. NULL — без ОС */
+  void (*lock)(void *ctx);
+  void (*unlock)(void *ctx);
+  /* Ресурс, яким кілька задач користуються довше за мить (ЛР4: м'ютекс з успадкуванням пріоритету).
+     SYS_RES_LOG — журнал на картці разом із робочим буфером сектора. NULL — без ОС */
+  void (*res_lock)(void *ctx, uint8_t res);
+  void (*res_unlock)(void *ctx, uint8_t res);
   void *ctx;
 } sys_t;
+
+enum { SYS_RES_LOG = 0, SYS_RES_COUNT };
 
 #endif /* HW_IO_H */

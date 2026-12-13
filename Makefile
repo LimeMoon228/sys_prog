@@ -56,7 +56,8 @@ test: check-deps
 coverage: check-deps
 	$(DOCKER_RUN) make -C tests coverage
 
-# Правило залежностей (docs/architecture.md): App -> Devices -> Interfaces; HAL знають лише Core і Platform
+# Правило залежностей (docs/architecture.md): App -> Devices -> Interfaces; HAL знають лише Core і Platform;
+# ЛР4: FreeRTOS знають лише Core, Platform і Rtos — App лишається без ОС (тести на хості, super loop)
 check-deps:
 	@! grep -rnE '#include[[:space:]]*[<"](stm32|main\.h|board\.h|platform\.h|core_cm)' \
 	   $(FW_DIR)/App $(FW_DIR)/Devices $(FW_DIR)/Interfaces || (echo "check-deps: HAL/плата в незалежному шарі"; exit 1)
@@ -66,6 +67,8 @@ check-deps:
 	   $(FW_DIR)/Interfaces $(FW_DIR)/Platform || (echo "check-deps: залежність від Devices"; exit 1)
 	@! grep -rnE '#include[[:space:]]*[<"](user_diskio_spi|diskio|ff|ff_gen_drv)\.h' \
 	   $(FW_DIR)/App $(FW_DIR)/Devices $(FW_DIR)/Interfaces || (echo "check-deps: Middlewares поза Platform"; exit 1)
+	@! grep -rnE '#include[[:space:]]*[<"](FreeRTOS|task|queue|semphr|portmacro|cmsis_os2?|rtos_app)\.h' \
+	   $(FW_DIR)/App $(FW_DIR)/Devices $(FW_DIR)/Interfaces || (echo "check-deps: ОС у незалежному шарі (ЛР4)"; exit 1)
 	@echo "check-deps: OK"
 
 
@@ -95,7 +98,7 @@ mem-report: build
 	  mkdir -p build/stack; cd build/stack; \
 	  arm-none-eabi-gcc ../*.o -mcpu=cortex-m0plus -mthumb -Os -flto -flto-partition=one -save-temps \
 	    -fstack-usage -fcallgraph-info=su -specs=nano.specs -T../../STM32C031C6Tx_FLASH.ld -lc -lm -lnosys \
-	    -Wl,--gc-sections -o stack.elf; \
+	    -Wl,--gc-sections -Wl,--undefined=vPortSwitchContextMasked -o stack.elf; \
 	  python3 ../../../tools/stack_report.py stack.elf.ltrans0.ltrans.ci'
 
 ci: check-deps build test coverage

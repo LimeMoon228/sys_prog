@@ -151,7 +151,10 @@ static void check_log(app_ctx_t *ctx, st_count_t *cnt)
 
   if (ctx->sd_ok)
   {
+    app_log_lock();
+    ctx->sector_owner = 0u;
     st = logbook_open(&ctx->log, ctx->hw->sd, app_cfg_lba(ctx) - LOG_SECTORS, ctx->sector);
+    app_log_unlock();
     app_blk_add(B_SD_READ, t0);
   }
   app_printf("ST log %s base_lba=%lu sectors=%u head=%lu count=%lu bus=%s\r\n",
@@ -166,7 +169,7 @@ int selftest_run(app_ctx_t *ctx)
   uint32_t hal = ctx->hw->hal_version;
 
   ctx->st_critical = false;
-  app_printf("ST begin fw=lr3 board=NUCLEO-C031C6 sysclk_hz=%lu hal=%lu.%lu.%lu\r\n",
+  app_printf("ST begin fw=%s board=NUCLEO-C031C6 sysclk_hz=%lu hal=%lu.%lu.%lu\r\n", ctx->hw->fw,
              (unsigned long)ctx->hw->sysclk_hz, (unsigned long)((hal >> 24) & 0xFFu),
              (unsigned long)((hal >> 16) & 0xFFu), (unsigned long)((hal >> 8) & 0xFFu));
   check_adc(ctx, &cnt);

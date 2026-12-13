@@ -1,0 +1,73 @@
+
+hello from STM32 (heliostat LR3, super loop)
+BOOT fw=lr3 build=bf7e7781 git=local sysclk_hz=48000000 boot_ms=6
+ST begin fw=lr3 board=NUCLEO-C031C6 sysclk_hz=48000000 hal=1.4.1
+ST adc OK channels=4 resolution_bits=12 calibrated=yes
+ST ldr_tl OK raw=514 mv=414
+ST ldr_tr OK raw=514 mv=414
+ST ldr_bl OK raw=514 mv=414
+ST ldr_br OK raw=514 mv=414
+ST servo_az OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST servo_el OK angle_ddeg=900 pulse_us=1472 expected_us=1472 period_ms=20
+ST oled OK addr=0x3C bus=OK init_cmds=21
+ST mpu6050 OK addr=0x68 who_am_i=0x68 ax_mg=0 ay_mg=0 az_mg=1000 norm_mg=1000 temp_cdeg=2400
+ST sd OK sectors=16384 size_kb=8192 lba=16383 rw=PASS bytes=512
+ST cal WARN lba=16382 loaded=no crc=BAD calibrated=no
+ST log OK base_lba=16318 sectors=64 head=0 count=0 bus=OK
+ST end result=PASS fail=0 warn=1
+Type 'help' for commands
+EV lock az=900 el=900
+
+# S1 — простій: увімкнено, подій немає, працюють лише періодичні задачі. Сонце (модель) нерухоме, панель у LOCK.
+
+# Умови: AUTO, OLED 2 Гц повним кадром (oledmode 0), tlm 0, журнал раз на 60 с, без команд і кнопки. Тривалість 60 с.
+sun 120 45
+OK sun az=120 el=45 pm=1000
+EV lock az=1205 el=446
+stats reset
+OK stats reset
+trace clear
+OK trace clear
+
+# --- вимірювання 60 с ---
+stats
+STATS build=bf7e7781 git=local ctrl_ms=50 oled_ms=500 oledmode=0 tlm=0 sun=on mode=AUTO
+STAT name=cli n=4 min_us=35 avg_us=1453 max_us=2917
+STAT name=btn n=0 min_us=0 avg_us=0 max_us=0
+STAT name=ctrl n=886 min_us=728 avg_us=743 max_us=769
+STAT name=imu n=491 min_us=1776 avg_us=1794 max_us=1820
+STAT name=oled n=110 min_us=102720 avg_us=102975 max_us=103010
+STAT name=led n=111 min_us=29 avg_us=34 max_us=36
+STAT name=log n=1 min_us=5419 avg_us=5419 max_us=5419
+STAT name=tlm n=0 min_us=0 avg_us=0 max_us=0
+STAT name=loop_period n=211780 min_us=192 avg_us=261 max_us=108606
+STAT name=loop_exec n=211781 min_us=171 avg_us=240 max_us=108585
+STAT name=adc4 n=886 min_us=150 avg_us=150 max_us=154
+STAT name=mpu_read n=491 min_us=1721 avg_us=1722 max_us=1728
+STAT name=oled_frame n=110 min_us=100603 avg_us=100862 max_us=100897
+STAT name=oled_page n=0 min_us=0 avg_us=0 max_us=0
+STAT name=sd_write n=1 min_us=5324 avg_us=5324 max_us=5324
+STAT name=sd_read n=0 min_us=0 avg_us=0 max_us=0
+STAT name=uart_line n=21 min_us=103 avg_us=4283 max_us=7794
+JIT name=ctrl period_us=50000 n=885 min_us=-1885 max_us=105490 out_of_tol=110 tol_us=2000 missed=206
+HIST name=ctrl over=206 n=67,466,240,2,0,0,0,0,14,96
+JIT name=imu period_us=100000 n=490 min_us=-98002 max_us=105389 out_of_tol=159 tol_us=2000 missed=20
+HIST name=imu over=20 n=26,201,67,37,0,2,0,0,137,20
+STAT name=lat_btn n=0 min_us=0 avg_us=0 max_us=0
+HIST name=lat_btn over=0 n=0,0,0,0,0,0,0,0,0,0
+STAT name=lat_cli n=2 min_us=126 avg_us=1098 max_us=2070
+HIST name=lat_cli over=0 n=0,0,1,0,1,0,0,0,0,0
+LOAD last_pm=235 avg_pm=233 min_pm=232 max_pm=239 windows=55
+UART rx_drop=0 evq_lost=0 log_errors=0
+MEM stack_used=816 stack_region=6936 heap_used=0 us_wraps=1
+trace
+TRACE n=7 lost=0 boot_us=4234936583
+EVT t_us=13618024 name=cdone arg=0
+EVT t_us=60030815 name=wrap arg=1
+EVT t_us=66113853 name=rx arg=0
+EVT t_us=66113979 name=cstart arg=0
+EVT t_us=66284999 name=cdone arg=0
+EVT t_us=69011632 name=rx arg=0
+EVT t_us=69011660 name=cstart arg=0
+mem
+MEM stack_used=816 stack_region=6936 heap_used=0 us_wraps=1

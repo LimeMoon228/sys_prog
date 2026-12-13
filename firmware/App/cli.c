@@ -1,7 +1,10 @@
-/* Консоль (PRD FR-09) і команди вимірювань ЛР3. Рядок виконується повністю в задачі cli головного циклу. */
+/* Консоль (PRD FR-09) і команди вимірювань ЛР3. Короткий рядок виконується в задачі cli; довгий (log dump/test/
+   clear, selftest, stats, trace — сотні мілісекунд виводу) на ОС передається задачі longop через чергу hw->longq,
+   щоб CLI відповідав на наступні команди одразу (ЛР4). Без ОС (longq = NULL) — усе в cli, як у ЛР3. */
 
 #include "app_internal.h"
 #include <string.h>
+#include "fmt.h"
 
 #define CLI_MAX_TOKENS 5u
 
@@ -89,9 +92,10 @@ static void err(const char *cmd)
   app_printf("ERR %s args\r\n", cmd);
 }
 
-static void cmd_help(void)
+static void cmd_help(app_ctx_t *c)
 {
-  app_printf("cmds: status mode goto tlm cal cfg log reboot selftest stats trace mem stim sun\r\n");
+  app_printf("cmds: status mode goto tlm cal cfg log reboot selftest stats trace mem stim sun%s\r\n",
+             (c->hw->cli_ext != NULL) ? " tasks hog evflood ctxtest swtrace" : "");
 }
 
 static void cmd_status(app_ctx_t *c)
@@ -133,7 +137,10 @@ static void cmd_goto(app_ctx_t *c, char *tok[])
     err("goto");
     return;
   }
-  if (!ctl_goto(&c->ctl, (uint16_t)(az * 10), (uint16_t)(el * 10)))
+  app_lock();
+  bool ok = ctl_goto(&c->ctl, (uint16_t)(az * 10), (uint16_t)(el * 10));
+  app_unlock();
+  if (!ok)
   {
     err("goto");   /* лише в HOLD */
     return;
@@ -173,7 +180,7 @@ static bool sample32(app_ctx_t *c, uint16_t avg[QUAD_COUNT])
   return true;
 }
 
-static void cmd_cal(app_ctx_t *c, char *tok[])
+__attribute__((noinline)) static void cmd_cal(app_ctx_t *c, char *tok[])
 {
   uint16_t avg[QUAD_COUNT];
   long ax;
@@ -188,8 +195,10 @@ static void cmd_cal(app_ctx_t *c, char *tok[])
       err("cal");
       return;
     }
+    app_lock();   /* калібрування читає регулятор */
     memcpy(dark ? c->cfg.ldr_dark : c->cfg.ldr_bright, avg, sizeof(avg));
     c->cfg.cal_flags |= dark ? CFG_CAL_DARK : CFG_CAL_BRIGHT;
+    app_unlock();
     app_log_event(c, LOG_CAL, dark ? 1u : 2u);
     app_printf("OK cal %s raw=%u,%u,%u,%u valid=%s\r\n", tok[1], avg[0], avg[1], avg[2], avg[3],
                cfg_cal_valid(&c->cfg) ? "yes" : "no");
@@ -211,9 +220,11 @@ static void cmd_cal(app_ctx_t *c, char *tok[])
       arg_in(tok[4], 400, 2600, &mx) && mn < mx)
   {
     ax = eq(tok[2], "az") ? 0 : 1;
+    app_lock();
     c->cfg.servo_min_us[ax] = (uint16_t)mn;
     c->cfg.servo_max_us[ax] = (uint16_t)mx;
     app_apply_servo_limits(c);
+    app_unlock();
     app_log_event(c, LOG_CAL, (uint16_t)(4 + ax));
     app_printf("OK cal servo %s min_us=%ld max_us=%ld\r\n", tok[2], mn, mx);
     return;
@@ -247,18 +258,21 @@ static uint16_t param_get(const cfg_t *cfg, const cfg_param_t *p)
   return p->u8 ? *base : *(const uint16_t *)(const void *)base;
 }
 
-static void cmd_cfg(app_ctx_t *c, char *tok[])
+/* noinline (ЛР4, також cmd_cal і cmd_log): інакше LTO вбудовує обробник у cli_execute разом із буфером line[160], і цей буфер займає стек
+   задач cli і longop на кожній команді (статичний аналіз, tools/stack_report.py) */
+__attribute__((noinline)) static void cmd_cfg(app_ctx_t *c, char *tok[])
 {
   long v;
 
   if (tok[1] == NULL)
   {
-    app_printf("CFG");
+    char line[160];   /* рядок збирається повністю і виводиться одним викликом: на ОС рядки задач не змішуються */
+    size_t n = fmt_snprintf(line, sizeof(line), "CFG");
     for (uint8_t i = 0; i < sizeof(params) / sizeof(params[0]); i++)
     {
-      app_printf(" %s=%u", params[i].name, param_get(&c->cfg, &params[i]));
+      n += fmt_snprintf(line + n, sizeof(line) - n, " %s=%u", params[i].name, param_get(&c->cfg, &params[i]));
     }
-    app_printf(" cal=%s loaded=%s\r\n", cfg_cal_valid(&c->cfg) ? "yes" : "no", c->cfg_loaded ? "yes" : "no");
+    app_printf("%s cal=%s loaded=%s\r\n", line, cfg_cal_valid(&c->cfg) ? "yes" : "no", c->cfg_loaded ? "yes" : "no");
     return;
   }
   for (uint8_t i = 0; i < sizeof(params) / sizeof(params[0]); i++)
@@ -274,6 +288,7 @@ static void cmd_cfg(app_ctx_t *c, char *tok[])
       return;
     }
     uint8_t *base = (uint8_t *)&c->cfg + p->off;
+    app_lock();   /* параметри читає задача ctrl */
     if (p->u8)
     {
       *base = (uint8_t)v;
@@ -283,6 +298,7 @@ static void cmd_cfg(app_ctx_t *c, char *tok[])
       *(uint16_t *)(void *)base = (uint16_t)v;
     }
     c->per_ctrl.period_us = (uint32_t)c->cfg.ctrl_ms * 1000u;
+    app_unlock();
     app_printf("OK cfg %s=%ld\r\n", p->name, v);
     return;
   }
@@ -300,16 +316,28 @@ static void print_rec(const log_rec_t *r)
 static bus_status_t read_rec(app_ctx_t *c, uint32_t seq, log_rec_t *r, uint32_t *cache)
 {
   uint32_t before = *cache;
-  uint32_t t0 = app_us();
-  bus_status_t st = logbook_read(&c->log, seq, r, c->sector, cache);
+  uint32_t t0;
+  bus_status_t st;
+
+  /* м'ютекс на кожен запис, а не на весь дамп: задача log дописує журнал між читаннями (інакше її черга
+     переповнилась би за секунди дампа); після чужого запису в буфер сектора кеш недійсний */
+  app_log_lock();
+  if (c->sector_owner != 1u)
+  {
+    *cache = UINT32_MAX;
+    c->sector_owner = 1u;
+  }
+  t0 = app_us();
+  st = logbook_read(&c->log, seq, r, c->sector, cache);
   if (*cache != before)
   {
     app_blk_add(B_SD_READ, t0);
   }
+  app_log_unlock();
   return st;
 }
 
-static void cmd_log(app_ctx_t *c, char *tok[])
+__attribute__((noinline)) static void cmd_log(app_ctx_t *c, char *tok[])
 {
   logbook_t *lb = &c->log;
   uint32_t oldest = logbook_oldest(lb);
@@ -333,10 +361,13 @@ static void cmd_log(app_ctx_t *c, char *tok[])
   /* dump — також перевірка цілісності: пошкоджений запис друкується як «bad=crc» (аналіз — tools/) */
   if (eq(tok[1], "dump") && (tok[2] == NULL || arg_in(tok[2], 1, 1024, &n)))
   {
-    uint32_t from = (n == 0 || (uint32_t)n > lb->head - oldest) ? oldest : lb->head - (uint32_t)n;
+    /* межа — голова на початку дампа (ЛР4): задача log дописує журнал під час дампа, а сектор голови вже може бути
+       в кеші дампа без нових записів — їх покаже наступний дамп */
+    uint32_t to = lb->head;
+    uint32_t from = (n == 0 || (uint32_t)n > to - oldest) ? oldest : to - (uint32_t)n;
     app_probe(PROBE_LONG, true);
-    app_trace(EV_DUMP_START, app_us(), (uint16_t)(lb->head - from));
-    for (uint32_t s = from; s < lb->head; s++)
+    app_trace(EV_DUMP_START, app_us(), (uint16_t)(to - from));
+    for (uint32_t s = from; s < to; s++)
     {
       if (read_rec(c, s, &r, &cache) != BUS_OK)
       {
@@ -352,14 +383,17 @@ static void cmd_log(app_ctx_t *c, char *tok[])
     }
     app_trace(EV_DUMP_END, app_us(), 0);
     app_probe(PROBE_LONG, false);
-    app_printf("OK dump n=%lu\r\n", (unsigned long)(lb->head - from));
+    app_printf("OK dump n=%lu\r\n", (unsigned long)(to - from));
     return;
   }
   if (eq(tok[1], "clear"))
   {
+    app_log_lock();
+    c->sector_owner = 0u;
     app_probe(PROBE_LONG, true);
     bus_status_t st = logbook_clear(lb, c->sector);
     app_probe(PROBE_LONG, false);
+    app_log_unlock();
     app_printf("%s log clear sectors=%u\r\n", (st == BUS_OK) ? "OK" : "ERR", LOG_SECTORS);
     return;
   }
@@ -376,7 +410,8 @@ static void cmd_log(app_ctx_t *c, char *tok[])
   err("log");
 }
 
-static void print_stat(const char *name, const perf_stat_t *s)
+/* Також для виконавчого шару ОС (Rtos/rtos_app.c: тік, перемикання, очікування шини) — один формат рядка STAT */
+void app_print_stat(const char *name, const perf_stat_t *s)
 {
   app_printf("STAT name=%s n=%lu min_us=%lu avg_us=%lu max_us=%lu\r\n", name, (unsigned long)s->n,
              (unsigned long)s->min, (unsigned long)perf_stat_avg(s), (unsigned long)s->max);
@@ -385,12 +420,13 @@ static void print_stat(const char *name, const perf_stat_t *s)
 /* Кошики, мкс: 0,10,100,1000,2000,5000,10000,20000,50000,100000 (perf_hist_edges_us); over — понад 100 мс */
 static void print_hist(const char *name, const uint32_t hist[PERF_HIST_BINS], uint32_t over)
 {
-  app_printf("HIST name=%s over=%lu n=", name, (unsigned long)over);
+  char line[128];
+  size_t n = 0;
   for (uint8_t i = 0; i < PERF_HIST_BINS; i++)
   {
-    app_printf(i == 0u ? "%lu" : ",%lu", (unsigned long)hist[i]);
+    n += fmt_snprintf(line + n, sizeof(line) - n, i == 0u ? "%lu" : ",%lu", (unsigned long)hist[i]);
   }
-  app_printf("\r\n");
+  app_printf("HIST name=%s over=%lu n=%s\r\n", name, (unsigned long)over, line);
 }
 
 static void print_period(const char *name, const perf_period_t *p)
@@ -420,21 +456,24 @@ static void cmd_stats(app_ctx_t *c, const char *arg)
   app_printf("STATS build=%s git=%s ctrl_ms=%u oled_ms=%u oledmode=%u tlm=%u sun=%s mode=%s\r\n",
              c->hw->build_id, c->hw->git_id, c->cfg.ctrl_ms, c->cfg.oled_ms, c->cfg.oled_chunked, c->tlm_hz,
              c->sun.on ? "on" : "off", ctl_mode_name(c->ctl.mode));
-  for (uint8_t i = 0; i < T_COUNT; i++)
+  for (uint8_t i = 0; i < APP_T_COUNT; i++)
   {
-    print_stat(app_task_names[i], &c->task[i]);
+    app_print_stat(app_task_names[i], &c->task[i]);
   }
-  print_stat("loop_period", &c->loop_period);
-  print_stat("loop_exec", &c->loop_exec);
+  if (c->hw->longq == NULL)   /* період і тривалість проходу — лише в super loop (ЛР3) */
+  {
+    app_print_stat("loop_period", &c->loop_period);
+    app_print_stat("loop_exec", &c->loop_exec);
+  }
   for (uint8_t i = 0; i < B_COUNT; i++)
   {
-    print_stat(app_blk_names[i], &c->blk[i]);
+    app_print_stat(app_blk_names[i], &c->blk[i]);
   }
   print_period("ctrl", &c->per_ctrl);
   print_period("imu", &c->per_imu);
-  print_stat("lat_btn", &c->lat_btn);
+  app_print_stat("lat_btn", &c->lat_btn);
   print_hist("lat_btn", c->lat_btn_hist, c->lat_btn_over);
-  print_stat("lat_cli", &c->lat_cli);
+  app_print_stat("lat_cli", &c->lat_cli);
   print_hist("lat_cli", c->lat_cli_hist, c->lat_cli_over);
   app_printf("LOAD last_pm=%u avg_pm=%u min_pm=%u max_pm=%u windows=%lu\r\n", c->load.last_pm,
              perf_load_avg_pm(&c->load), (c->load.windows == 0u) ? 0u : c->load.min_pm, c->load.max_pm,
@@ -443,6 +482,10 @@ static void cmd_stats(app_ctx_t *c, const char *arg)
              (unsigned long)(c->hw->console->rx_dropped(c->hw->console->ctx) - c->rx_drop_base),
              (unsigned long)c->evq_lost, (unsigned long)c->log_errors);
   cmd_mem(c);
+  if (c->hw->os_report != NULL)
+  {
+    c->hw->os_report();
+  }
 }
 
 static void cmd_trace(app_ctx_t *c, const char *arg)
@@ -453,14 +496,17 @@ static void cmd_trace(app_ctx_t *c, const char *arg)
     app_printf("OK trace clear\r\n");
     return;
   }
+  /* Друк сотні рядків триває ~1 с, а інші задачі тим часом фіксують нові події: на час друку буфер заморожено
+     (нові події лише рахуються в lost), друкується знімок на момент команди */
+  c->trace_frozen = true;
   app_printf("TRACE n=%u lost=%lu boot_us=%lu\r\n", c->trace.count, (unsigned long)c->trace.lost,
              (unsigned long)c->boot_us);
   for (uint16_t i = 0; i < c->trace.count; i++)
   {
     const trace_ev_t *e = trace_get(&c->trace, i);
-    app_printf("EVT t_us=%lu name=%s arg=%u\r\n", (unsigned long)(e->t_us - c->boot_us),
-               (e->id < EV_COUNT) ? app_ev_names[e->id] : "?", e->arg);
+    app_printf("EVT t_us=%lu name=%s arg=%u\r\n", (unsigned long)(e->t_us - c->boot_us), app_ev_name(e->id), e->arg);
   }
+  c->trace_frozen = false;
 }
 
 static void cmd_stim(app_ctx_t *c, char *tok[])
@@ -493,7 +539,7 @@ static void cmd_sun(app_ctx_t *c, char *tok[])
 
   if (eq(tok[1], "off"))
   {
-    c->sun.on = false;
+    c->sun.on = false;   /* одне слово: запис неподільний */
     app_printf("OK sun off\r\n");
     return;
   }
@@ -502,7 +548,9 @@ static void cmd_sun(app_ctx_t *c, char *tok[])
     err("sun");
     return;
   }
+  app_lock();   /* модель читає задача ctrl */
   sunsim_set(&c->sun, az * 10, el * 10, (uint16_t)pm);
+  app_unlock();
   app_trace(EV_SUN, app_us(), (uint16_t)(az * 10));
   app_printf("OK sun az=%ld el=%ld pm=%ld\r\n", az, el, pm);
 }
@@ -511,6 +559,7 @@ void cli_execute(app_ctx_t *c, const char *line)
 {
   char buf[APP_LINE_MAX];
   char *tok[CLI_MAX_TOKENS];
+  uint8_t ntok;
   long n;
 
   for (uint8_t i = 0; i < sizeof(buf); i++)
@@ -522,12 +571,13 @@ void cli_execute(app_ctx_t *c, const char *line)
     }
   }
   buf[sizeof(buf) - 1u] = '\0';
-  if (tokenize(buf, tok) == 0u)
+  ntok = tokenize(buf, tok);
+  if (ntok == 0u)
   {
     return;
   }
 
-  if (eq(tok[0], "help"))          { cmd_help(); }
+  if (eq(tok[0], "help"))          { cmd_help(c); }
   else if (eq(tok[0], "status"))   { cmd_status(c); }
   else if (eq(tok[0], "mode"))     { cmd_mode(c, tok[1]); }
   else if (eq(tok[0], "goto"))     { cmd_goto(c, tok); }
@@ -555,10 +605,28 @@ void cli_execute(app_ctx_t *c, const char *line)
   else if (eq(tok[0], "mem"))      { cmd_mem(c); }
   else if (eq(tok[0], "stim"))     { cmd_stim(c, tok); }
   else if (eq(tok[0], "sun"))      { cmd_sun(c, tok); }
-  else
+  else if (c->hw->cli_ext == NULL || !c->hw->cli_ext(tok, ntok))
   {
     app_printf("ERR unknown %s\r\n", tok[0]);
   }
+}
+
+/* Довгі команди (виводять сотні рядків або десятки мілісекунд працюють з карткою): log dump|test|clear, selftest,
+   а також stats і trace без аргументів. Перевірка за початком рядка — без розбору на слова */
+static bool starts(const char *s, const char *p)
+{
+  while (*p != '\0' && *s == *p)
+  {
+    s++;
+    p++;
+  }
+  return *p == '\0';
+}
+
+bool cli_is_long(const char *line)
+{
+  return starts(line, "log d") || starts(line, "log t") || starts(line, "log c") || starts(line, "selftest") ||
+         eq(line, "stats") || eq(line, "trace");
 }
 
 void cli_feed(app_ctx_t *c, char ch)
@@ -587,7 +655,18 @@ void cli_feed(app_ctx_t *c, char ch)
       app_trace(EV_CLI_START, now, 0);
       app_probe(PROBE_REACT, false);
       app_printf("\r\n");
-      cli_execute(c, c->line);
+      if (c->hw->longq != NULL && cli_is_long(c->line))
+      {
+        /* ЛР4: довгу команду виконує задача longop; CLI лишається вільним для наступних рядків */
+        if (!c->hw->longq->send(c->hw->longq->ctx, c->line, 0))
+        {
+          app_printf("ERR busy %s\r\n", c->line);
+        }
+      }
+      else
+      {
+        cli_execute(c, c->line);
+      }
       app_trace(EV_CLI_DONE, app_us(), 0);
     }
     return;
@@ -600,6 +679,6 @@ void cli_feed(app_ctx_t *c, char ch)
   if (ch >= ' ' && c->line_len < (APP_LINE_MAX - 1u))
   {
     c->line[c->line_len++] = ch;
-    c->hw->console->write(c->hw->console->ctx, &ch, 1);  /* луна для інтерактивної консолі */
+    app_echo(ch);   /* луна для інтерактивної консолі */
   }
 }
